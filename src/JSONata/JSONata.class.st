@@ -177,3 +177,18 @@ JSONata >> timestamp: aDateAndTime [
 
 	timestamp := (aDateAndTime - DateAndTime unixEpoch) asMilliSeconds
 ]
+
+{ #category : 'tracing' }
+JSONata >> trace: anObject [
+	"Evaluate the expression once, and answer a JSONataTrace: the value, and what each stage of each path selected on the way."
+
+	^ self trace: anObject with: #(  )
+]
+
+{ #category : 'tracing' }
+JSONata >> trace: anObject with: aDictionary [
+
+	^ JSONataTrace new
+		  run: (self newEvaluationWith: aDictionary) node: node on: anObject;
+		  yourself
+]

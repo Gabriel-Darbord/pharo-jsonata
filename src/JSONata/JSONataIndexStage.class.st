@@ -29,6 +29,12 @@ JSONataIndexStage >> apply: aTupleStream in: aFrame chained: aBoolean [
 	^ result
 ]
 
+{ #category : 'accessing' }
+JSONataIndexStage >> excerpt [
+
+	^ '#$' , name
+]
+
 { #category : 'testing' }
 JSONataIndexStage >> isFilter [
 

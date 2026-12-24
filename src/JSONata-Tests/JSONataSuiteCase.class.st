@@ -198,6 +198,20 @@ JSONataSuiteCase >> setSuite: aSuite group: aString file: aFileName index: anInt
 	json := aDictionary
 ]
 
+{ #category : 'running' }
+JSONataSuiteCase >> tracedProblem [
+	"I expect a result. Answer what is wrong when a trace remembers the evaluation, or nil."
+
+	| trace |
+	trace := (JSONata compile: self expression)
+		         limits: self limits;
+		         trace: self input with: self bindings.
+	trace stages do: [ :stage | stage items ].
+	^ trace hasFailed
+		  ifTrue: [ trace error description ]
+		  ifFalse: [ self problemOfResult: trace result ]
+]
+
 { #category : 'private' }
 JSONataSuiteCase >> valueOf: aString in: anError [
 

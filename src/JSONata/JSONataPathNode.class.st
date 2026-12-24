@@ -53,7 +53,10 @@ JSONataPathNode >> finish: anObject tuples: aTupleStream in: aFrame [
 				          ifTrue: [ aTupleStream ]
 				          ifFalse: [ aTupleStream contexts ] ].
 	keepsSingletonArray ifTrue: [ result := result jsonataSingletonArray ].
-	^ group ifNil: [ result ] ifNotNil: [ group group: (aTupleStream ifNil: [ result ]) in: aFrame ]
+	^ group ifNil: [ result ] ifNotNil: [
+			  aFrame evaluation trace
+				  ifNil: [ group group: (aTupleStream ifNil: [ result ]) in: aFrame ]
+				  ifNotNil: [ :trace | trace stage: group value: [ group group: (aTupleStream ifNil: [ result ]) in: aFrame ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -157,6 +160,14 @@ JSONataPathNode >> typeName [
 
 { #category : 'evaluating' }
 JSONataPathNode >> valueOn: anObject in: aFrame [
+
+	^ aFrame evaluation trace
+		  ifNil: [ self walk: anObject in: aFrame ]
+		  ifNotNil: [ :trace | trace path: self value: [ self walk: anObject in: aFrame ] ]
+]
+
+{ #category : 'private - evaluating' }
+JSONataPathNode >> walk: anObject in: aFrame [
 	"From the first step that binds a variable on, the values travel in tuples with their variables."
 
 	| values tuples |
@@ -167,7 +178,7 @@ JSONataPathNode >> valueOn: anObject in: aFrame [
 			| carriesVariables |
 			carriesVariables := tuples isNotNil or: [ step isTuple ].
 			(number = 1 and: [ step isConstructed ])
-				ifTrue: [ values := step evaluate: values in: aFrame ]
+				ifTrue: [ values := step tracedValueOn: values in: aFrame ]
 				ifFalse: [
 						carriesVariables
 							ifTrue: [ tuples := step tuplesFor: tuples orValues: values in: aFrame ]

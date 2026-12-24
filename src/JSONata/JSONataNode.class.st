@@ -83,6 +83,22 @@ JSONataNode >> asStepAfterAnother [
 			predicates := nil ]
 ]
 
+{ #category : 'evaluating as a step' }
+JSONataNode >> bareTuplesFor: aTupleStream orValues: aCollection in: aFrame [
+	"Answer the tuples without my stages."
+
+	| result evaluation |
+	evaluation := aFrame evaluation.
+	result := JSONataTupleStream new.
+	(aTupleStream ifNil: [ aCollection collect: [ :each | JSONataTuple context: each ] ]) do: [ :tuple |
+			| value |
+			value := self evaluate: tuple context in: (JSONataFrame in: aFrame tuple: tuple).
+			value == Undefined ifFalse: [
+					self bind: value to: tuple in: result.
+					evaluation check: result ] ].
+	^ result
+]
+
 { #category : 'initialization' }
 JSONataNode >> beConstructed [
 
@@ -137,21 +153,17 @@ JSONataNode >> evaluate: anObject in: aFrame [
 JSONataNode >> evaluateStages: anObject in: aFrame [
 	"I am a step of a path that carries no variables: my stages are filters. Apply them to what I answered for one item."
 
-	| result last |
-	result := anObject.
-	last := stages size.
-	stages doWithIndex: [ :filter :i | result := filter filter: result in: aFrame chained: i < last ].
-	^ result
+	^ self
+		  throughStages: anObject
+		  in: aFrame
+		  with: [ :stage :result :number | stage filter: result in: aFrame chained: number < stages size ]
 ]
 
 { #category : 'evaluating' }
 JSONataNode >> evaluateStagesOfTuples: aSequence in: aFrame [
 
-	| result |
-	result := aSequence.
-	stages doWithIndex: [ :stage :i |
-		result := stage apply: result in: aFrame chained: (i < stages size and: [ (stages at: i + 1) isFilter ]) ].
-	^ result
+	^ self throughStages: aSequence in: aFrame with: [ :stage :result :number |
+		  stage apply: result in: aFrame chained: (number < stages size and: [ (stages at: number + 1) isFilter ]) ]
 ]
 
 { #category : 'private - evaluating' }
@@ -397,6 +409,28 @@ JSONataNode >> textOf: anObject in: aFrame [
 ]
 
 { #category : 'private - evaluating' }
+JSONataNode >> throughStages: anObject in: aFrame with: aBlock [
+
+	| result trace |
+	result := anObject.
+	trace := aFrame evaluation trace.
+	stages doWithIndex: [ :stage :number |
+			result := trace
+				          ifNil: [ aBlock value: stage value: result value: number ]
+				          ifNotNil: [ trace stage: stage value: [ aBlock value: stage value: result value: number ] ] ].
+	^ result
+]
+
+{ #category : 'evaluating as a step' }
+JSONataNode >> tracedValueOn: anObject in: aFrame [
+	"I am a step. A trace, when there is one, remembers what I answer."
+
+	^ aFrame evaluation trace
+		  ifNil: [ self evaluate: anObject in: aFrame ]
+		  ifNotNil: [ :trace | trace stage: self value: [ self evaluate: anObject in: aFrame ] ]
+]
+
+{ #category : 'private - evaluating' }
 JSONataNode >> truthOf: anObject [
 
 	anObject == true ifTrue: [ ^ true ].
@@ -408,15 +442,10 @@ JSONataNode >> truthOf: anObject [
 JSONataNode >> tuplesFor: aTupleStream orValues: aCollection in: aFrame [
 	"Answer a tuple for each thing I give for each tuple. The first step that carries variables gets values."
 
-	| result evaluation |
-	evaluation := aFrame evaluation.
-	result := JSONataTupleStream new.
-	(aTupleStream ifNil: [ aCollection collect: [ :each | JSONataTuple context: each ] ]) do: [ :tuple |
-			| value |
-			value := self evaluate: tuple context in: (JSONataFrame in: aFrame tuple: tuple).
-			value == Undefined ifFalse: [
-					self bind: value to: tuple in: result.
-					evaluation check: result ] ].
+	| result |
+	result := aFrame evaluation trace
+		          ifNil: [ self bareTuplesFor: aTupleStream orValues: aCollection in: aFrame ]
+		          ifNotNil: [ :trace | trace stage: self value: [ self bareTuplesFor: aTupleStream orValues: aCollection in: aFrame ] ].
 	^ stages ifNil: [ result ] ifNotNil: [ self evaluateStagesOfTuples: result in: aFrame ]
 ]
 
@@ -437,13 +466,14 @@ JSONataNode >> valueOn: anObject in: aFrame [
 JSONataNode >> valuesFor: aCollection in: aFrame isLast: aBoolean [
 	"Answer what I give for each value, in one sequence: the arrays among it are opened. A single array that the last step finds stays the same object."
 
-	| evaluation result only count |
+	| evaluation trace result only count |
 	evaluation := aFrame evaluation.
+	trace := evaluation trace.
 	result := JSONataSequence new.
 	count := 0.
 	aCollection do: [ :each |
 			| value |
-			value := self evaluate: each in: aFrame.
+			value := trace ifNil: [ self evaluate: each in: aFrame ] ifNotNil: [ self tracedValueOn: each in: aFrame ].
 			stages ifNotNil: [ value := self evaluateStages: value in: aFrame ].
 			value == Undefined ifFalse: [
 					count := count + 1.

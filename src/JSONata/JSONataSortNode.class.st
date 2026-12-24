@@ -12,6 +12,15 @@ Class {
 	#tag : 'Nodes'
 }
 
+{ #category : 'evaluating as a step' }
+JSONataSortNode >> bareTuplesFor: aTupleStream orValues: aCollection in: aFrame [
+	"The position variable is bound only when no step before me binds one, as in the reference."
+
+	^ aTupleStream ifNil: [ self tuplesOf: (self valuesFor: aCollection in: aFrame) ] ifNotNil: [
+			  JSONataTupleStream withAll:
+				  (self sortEntries: (aTupleStream collect: [ :tuple | JSONataSortEntry tuple: tuple in: aFrame ] as: Array)) ]
+]
+
 { #category : 'private - evaluating' }
 JSONataSortNode >> compare: anObject with: anotherObject [
 
@@ -76,17 +85,6 @@ JSONataSortNode >> terms: anArray [
 ]
 
 { #category : 'evaluating as a step' }
-JSONataSortNode >> tuplesFor: aTupleStream orValues: aCollection in: aFrame [
-	"The position variable is bound only when no step before me binds one, as in the reference."
-
-	| result |
-	result := aTupleStream ifNil: [ self tuplesOf: (self valuesFor: aCollection in: aFrame) ] ifNotNil: [
-			          JSONataTupleStream withAll:
-				          (self sortEntries: (aTupleStream collect: [ :tuple | JSONataSortEntry tuple: tuple in: aFrame ] as: Array)) ].
-	^ stages ifNil: [ result ] ifNotNil: [ self evaluateStagesOfTuples: result in: aFrame ]
-]
-
-{ #category : 'evaluating as a step' }
 JSONataSortNode >> tuplesOf: aCollection [
 
 	| result |
@@ -116,6 +114,8 @@ JSONataSortNode >> valuesFor: aCollection in: aFrame [
 JSONataSortNode >> valuesFor: aCollection in: aFrame isLast: aBoolean [
 
 	| sorted |
-	sorted := self valuesFor: aCollection in: aFrame.
+	sorted := aFrame evaluation trace
+		          ifNil: [ self valuesFor: aCollection in: aFrame ]
+		          ifNotNil: [ :trace | trace stage: self value: [ self valuesFor: aCollection in: aFrame ] ].
 	^ stages ifNil: [ sorted ] ifNotNil: [ self evaluateStages: sorted in: aFrame ]
 ]

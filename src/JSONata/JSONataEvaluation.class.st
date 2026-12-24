@@ -18,7 +18,8 @@ Class {
 		'calls',
 		'pendingCall',
 		'timestamp',
-		'random'
+		'random',
+		'trace'
 	],
 	#pools : [
 		'JSONataConstants'
@@ -295,4 +296,17 @@ JSONataEvaluation >> timestamp [
 JSONataEvaluation >> timestamp: anInteger [
 
 	timestamp := anInteger
+]
+
+{ #category : 'accessing' }
+JSONataEvaluation >> trace [
+	"Answer what remembers the stages of the paths, or nil."
+
+	^ trace
+]
+
+{ #category : 'accessing' }
+JSONataEvaluation >> trace: aTrace [
+
+	trace := aTrace
 ]
