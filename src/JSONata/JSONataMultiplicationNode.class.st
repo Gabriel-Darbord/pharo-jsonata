@@ -18,5 +18,5 @@ JSONataMultiplicationNode class >> operator [
 { #category : 'private - evaluating' }
 JSONataMultiplicationNode >> calculate: aNumber with: anotherNumber [
 
-	^ aNumber * anotherNumber
+	^ JSONataNumbers multiply: aNumber by: anotherNumber
 ]

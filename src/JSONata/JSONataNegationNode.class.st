@@ -30,7 +30,7 @@ JSONataNegationNode >> valueOn: anObject in: aFrame [
 	| value |
 	value := expression evaluate: anObject in: aFrame.
 	value == Undefined ifTrue: [ ^ value ].
-	(self locating: [ JSONataNumbers isNumeric: value ]) ifTrue: [ ^ (JSONataNumbers normalize: value) negated ].
+	(self locating: [ JSONataNumbers isNumeric: value ]) ifTrue: [ ^ JSONataNumbers negate: (JSONataNumbers normalize: value) ].
 	^ (self error: 'D1002')
 		  value: value;
 		  token: '-';

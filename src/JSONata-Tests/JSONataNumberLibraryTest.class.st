@@ -9,6 +9,12 @@ Class {
 	#tag : 'Unit'
 }
 
+{ #category : 'private' }
+JSONataNumberLibraryTest >> inverseOf: aString [
+
+	^ JSONata evaluate: ('1 / ({1})' format: { aString }) on: (self read: '{"a": 0}')
+]
+
 { #category : 'tests' }
 JSONataNumberLibraryTest >> testFormatBase [
 
@@ -41,6 +47,21 @@ JSONataNumberLibraryTest >> testFractionOfTheProgram [
 
 	self assert: (JSONata evaluate: '$ * 3' on: 1 / 4) equals: 0.75.
 	self assert: (JSONata evaluate: '$ + 1' on: 1.5s2) equals: 2.5
+]
+
+{ #category : 'tests' }
+JSONataNumberLibraryTest >> testMinusZero [
+	"Only a division tells minus zero from zero. The result of an expression has none, because its text is 0 in JavaScript."
+
+	#( '-0' '-a' '0 * -5' '-5 % 5' '0 / -5' '-0 - 0' '$ceil(-0.4)' '$floor(-0)' '$number("-0")' '$number("-1e-400")'
+	   '$sqrt(-0)' '$power(-0, 3)' '$min([0, -0])' ) do: [ :source |
+			self assert: source -> (self inverseOf: source) equals: source -> Float negativeInfinity.
+			self assert: (JSONata evaluate: source on: (self read: '{"a": 0}')) printString equals: '0' ].
+	#( '0' '--0' '-0 + 0' '0 * 5' '5 % 5' '$abs(-0)' '$round(-0.4)' '$sum([-0])' '$power(-0, 2)' '$max([-0, 0])' ) do: [ :source |
+		self assert: source -> (self inverseOf: source) equals: source -> Float infinity ].
+	self
+		assert: (JSONata evaluate: '[-0 = 0, 0 in [-0], $count($distinct([0, -0])), $string(-0)]' on: nil)
+		equals: #( true true 1 '0' )
 ]
 
 { #category : 'tests' }

@@ -84,6 +84,15 @@ JSONataExporter >> visitItem: anObject [
 ]
 
 { #category : 'visiting' }
+JSONataExporter >> visitNumber: aNumber [
+	"The text of minus zero is 0 in JavaScript."
+
+	^ (JSONataNumbers isNegativeZero: aNumber)
+		  ifTrue: [ 0 ]
+		  ifFalse: [ aNumber ]
+]
+
+{ #category : 'visiting' }
 JSONataExporter >> visitObject: aDictionary [
 
 	aDictionary isJSONataValue ifFalse: [ ^ aDictionary ].

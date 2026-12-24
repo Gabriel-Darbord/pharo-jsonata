@@ -1,0 +1,8 @@
+{
+  "name": "pharo-jsonata-tools",
+  "description": "Compares JSONata for Pharo with the reference implementation",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "dependencies": { "jsonata": "2.3.3" }
+}

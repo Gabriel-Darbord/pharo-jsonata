@@ -47,6 +47,7 @@ JSONataNumberLibrary >> count: anArray [
 
 { #category : 'private' }
 JSONataNumberLibrary >> extremeOf: anArray sign: anInteger [
+	"Zero is above minus zero."
 
 	| result |
 	(anArray == Undefined or: [ anArray isEmpty ]) ifTrue: [ ^ Undefined ].
@@ -55,7 +56,10 @@ JSONataNumberLibrary >> extremeOf: anArray sign: anInteger [
 	anArray do: [ :number |
 			(JSONataNumbers isNaN: number) ifTrue: [ ^ number ].
 			(JSONataNumbers compare: number with: result) = anInteger ifTrue: [ result := number ] ].
-	^ result
+	result isZero ifFalse: [ ^ result ].
+	^ anArray
+		  detect: [ :number | number isZero and: [ (JSONataNumbers isNegativeZero: number) == (anInteger < 0) ] ]
+		  ifNone: [ result ]
 ]
 
 { #category : 'numbers' }
@@ -170,7 +174,11 @@ JSONataNumberLibrary >> sum: anArray [
 { #category : 'private' }
 JSONataNumberLibrary >> whole: aNumber with: aBlock [
 
+	| whole |
 	aNumber == Undefined ifTrue: [ ^ Undefined ].
 	(JSONataNumbers isFinite: aNumber) ifFalse: [ ^ aNumber ].
-	^ JSONataNumbers normalize: (aBlock value: aNumber)
+	whole := aBlock value: aNumber.
+	^ whole = 0
+		  ifTrue: [ JSONataNumbers zeroWithSignOf: aNumber ]
+		  ifFalse: [ JSONataNumbers normalize: whole ]
 ]

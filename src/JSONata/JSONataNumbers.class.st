@@ -49,7 +49,10 @@ JSONataNumbers class >> digits: aString exponent: anInteger negative: aBoolean [
 
 	| digits exponent value |
 	digits := aString trimLeft: [ :digit | digit == $0 ].
-	digits ifEmpty: [ ^ 0 ].
+	(digits isEmpty or: [ digits size + anInteger < -330 ]) ifTrue: [
+			^ aBoolean
+				  ifTrue: [ Float negativeZero ]
+				  ifFalse: [ 0 ] ].
 	exponent := anInteger.
 	digits size > 800 ifTrue: [
 			| rest |
@@ -62,7 +65,6 @@ JSONataNumbers class >> digits: aString exponent: anInteger negative: aBoolean [
 			^ aBoolean
 				  ifTrue: [ Float negativeInfinity ]
 				  ifFalse: [ Float infinity ] ].
-	digits size + exponent < -330 ifTrue: [ ^ 0 ].
 	value := digits asInteger * (10 raisedTo: exponent).
 	^ self normalize: (aBoolean
 			   ifTrue: [ value negated ]
@@ -104,7 +106,9 @@ JSONataNumbers class >> divide: aNumber by: anotherNumber [
 	"Dividing by zero does not fail: it answers an infinite number, or, for zero, what is not a number."
 
 	(aNumber isInteger and: [ anotherNumber isInteger and: [ anotherNumber ~= 0 and: [ aNumber \\ anotherNumber = 0 ] ] ]) ifTrue: [
-		^ aNumber // anotherNumber ].
+			^ aNumber = 0
+				  ifTrue: [ self zeroWithSignOf: anotherNumber ]
+				  ifFalse: [ aNumber // anotherNumber ] ].
 	anotherNumber isZero ifFalse: [ ^ aNumber asFloat / anotherNumber asFloat ].
 	aNumber isZero ifTrue: [ ^ Float nan ].
 	^ aNumber > 0 == (self isNegativeZero: anotherNumber)
@@ -235,7 +239,7 @@ JSONataNumbers class >> leadingIntegerOf: aString [
 		         ifTrue: [ self digits: text exponent: 0 negative: false ]
 		         ifFalse: [ self normalize: (Integer readFrom: text asUppercase base: radix) ].
 	^ negative
-		  ifTrue: [ value negated ]
+		  ifTrue: [ self negate: value ]
 		  ifFalse: [ value ]
 ]
 
@@ -253,16 +257,37 @@ JSONataNumbers class >> looksPrefixed: aString [
 	^ lastDigit > 1 and: [ lastDigit < lower size and: [ (lower at: lastDigit) == $b and: [ (lower at: lastDigit - 1) == $0 ] ] ]
 ]
 
+{ #category : 'arithmetic' }
+JSONataNumbers class >> multiply: aNumber by: anotherNumber [
+	"Integers lose the sign of a zero."
+
+	| product |
+	product := aNumber * anotherNumber.
+	^ product == 0
+		  ifTrue: [ self zeroWithSignOf: aNumber + anotherNumber ]
+		  ifFalse: [ product ]
+]
+
+{ #category : 'arithmetic' }
+JSONataNumbers class >> negate: aNumber [
+
+	aNumber isZero ifFalse: [ ^ aNumber negated ].
+	^ (self isNegativeZero: aNumber)
+		  ifTrue: [ 0 ]
+		  ifFalse: [ Float negativeZero ]
+]
+
 { #category : 'converting' }
 JSONataNumbers class >> normalize: aNumber [
-	"Answer the double that JavaScript would hold, as an Integer when it is whole and exact."
+	"Answer the double that JavaScript would hold, as an Integer when it is whole and exact. Minus zero stays a Float, because no Integer tells it from zero."
 
 	| float |
 	(aNumber isInteger and: [ aNumber between: MaxSafeInteger negated and: MaxSafeInteger ]) ifTrue: [ ^ aNumber ].
 	float := aNumber asFloat.
-	^ (float abs <= MaxSafeInteger and: [ float fractionPart = 0.0 ])
-		  ifTrue: [ float truncated ]
-		  ifFalse: [ float ]
+	(float abs <= MaxSafeInteger and: [ float fractionPart = 0.0 ]) ifFalse: [ ^ float ].
+	^ (self isNegativeZero: float)
+		  ifTrue: [ float ]
+		  ifFalse: [ float truncated ]
 ]
 
 { #category : 'converting' }
@@ -363,7 +388,7 @@ JSONataNumbers class >> printDigits: digits point: position on: aStream [
 JSONataNumbers class >> raise: aNumber to: anotherNumber [
 	"Answer what `Math.pow` answers, which is not a finite number when there is no real result."
 
-	| base exponent power isNegative |
+	| base exponent power isOdd |
 	base := self normalize: aNumber.
 	exponent := self normalize: anotherNumber.
 	exponent isZero ifTrue: [ ^ 1 ].
@@ -373,25 +398,29 @@ JSONataNumbers class >> raise: aNumber to: anotherNumber [
 			^ base abs > 1 == (exponent > 0)
 				  ifTrue: [ Float infinity ]
 				  ifFalse: [ 0 ] ].
-	isNegative := base < 0 and: [ exponent isInteger and: [ exponent odd ] ].
 	(base < 0 and: [ self isWhole: exponent ]) | (base >= 0) ifFalse: [ ^ Float nan ].
+	isOdd := exponent isInteger and: [ exponent odd ].
 	power := (base isZero or: [ base isFloat and: [ base isInfinite ] ])
 		         ifTrue: [
 				         base isZero == (exponent < 0)
 					         ifTrue: [ Float infinity ]
 					         ifFalse: [ 0 ] ]
-		         ifFalse: [ JSONataPower raise: base abs to: exponent ].
-	^ self normalize: (isNegative
-			   ifTrue: [ power negated ]
-			   ifFalse: [ power ])
+		         ifFalse: [ self normalize: (JSONataPower raise: base abs to: exponent) ].
+	^ (isOdd and: [ base < 0 or: [ self isNegativeZero: base ] ])
+		  ifTrue: [ self negate: power ]
+		  ifFalse: [ power ]
 ]
 
 { #category : 'arithmetic' }
 JSONataNumbers class >> remainderOf: aNumber by: anotherNumber [
 	"The remainder has the sign of the first number. It is exact, whatever the size of the numbers."
 
+	| remainder |
 	anotherNumber isZero ifTrue: [ ^ Float nan ].
-	^ (self exact: aNumber) rem: (self exact: anotherNumber)
+	remainder := (self exact: aNumber) rem: (self exact: anotherNumber).
+	^ remainder = 0
+		  ifTrue: [ self zeroWithSignOf: aNumber ]
+		  ifFalse: [ remainder ]
 ]
 
 { #category : 'arithmetic' }
@@ -453,4 +482,13 @@ JSONataNumbers class >> wholeDigitsOf: aNumber [
 
 	(self isFinite: aNumber) ifFalse: [ ^ self print: aNumber ].
 	^ self digitsOf: aNumber do: [ :digits :pointPosition | digits padRightTo: pointPosition with: $0 ]
+]
+
+{ #category : 'accessing' }
+JSONataNumbers class >> zeroWithSignOf: aNumber [
+	"Answer minus zero for a negative number and for minus zero itself, or zero. Dividing by it gives an infinite number of the same sign."
+
+	^ (aNumber < 0 or: [ self isNegativeZero: aNumber ])
+		  ifTrue: [ Float negativeZero ]
+		  ifFalse: [ 0 ]
 ]

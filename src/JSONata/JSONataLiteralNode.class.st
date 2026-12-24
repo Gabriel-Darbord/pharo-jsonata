@@ -35,7 +35,7 @@ JSONataLiteralNode >> indexIfAny [
 JSONataLiteralNode >> negated [
 
 	value isNumber
-		ifTrue: [ value := value negated ]
+		ifTrue: [ value := JSONataNumbers negate: value ]
 		ifFalse: [ ^ nil ]
 ]
 
