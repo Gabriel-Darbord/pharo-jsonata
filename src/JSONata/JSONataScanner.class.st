@@ -5,7 +5,7 @@ The parser tells me whether an infix operator may come next. That is how I know 
 
 ```smalltalk
 scanner := JSONataScanner on: 'a / 2'.
-(scanner nextInfix: false) value.	""a""
+(scanner nextInfix: false) value.	""'a'""
 (scanner nextInfix: true) value	""#/""
 ```
 "

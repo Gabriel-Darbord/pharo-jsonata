@@ -2,7 +2,7 @@
 I write a value as JSON text, exactly as `JSON.stringify` of JavaScript does. The messages of the errors use me, and `$string` uses my subclass.
 
 ```smalltalk
-JSONataWriter write: { 1. nil. 'a' }	""'[1,null,""a""]'""
+JSONataWriter write: { 1. nil. 'a' }	""'[1,null,""""a""""]'""
 ```
 "
 Class {
