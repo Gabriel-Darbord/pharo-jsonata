@@ -1,0 +1,22 @@
+[
+  {"name":"One expression for each row","data":"rows","each":true,"expression":"quantity * price","sha256":"536bfb4a0eebfbd34cddcd2833ced19d2cbcc66a8eba42f9cd27c896ff5fca0d"},
+  {"name":"Select a field","data":"rows","expression":"rows.id","sha256":"f23ed6841e69e84ec8ef96d7f068e4aa65a08a33afd4ade7ed9218996a7fa69c"},
+  {"name":"Filter","data":"rows","expression":"rows[quantity > 5 and price < 20].id","sha256":"d3d5c0e8019fedd863810cb6e1d880addcff82e7d4fa05a2cbb68bfd5d4b9bbc"},
+  {"name":"Total","data":"rows","expression":"$sum(rows.(quantity * price))","sha256":"72e0d9527d6afd39fac0c7219fae40cf3279fcd5c447bff142652256ef0a935c"},
+  {"name":"New objects","data":"rows","expression":"rows.{\"id\": id, \"total\": quantity * price}","sha256":"ac84ea31d5498de8742515534ce83eceffbe74585d8ad03785ffd6576265d1c8"},
+  {"name":"Sort","data":"rows","expression":"rows^(>price, id).id","sha256":"ce241b29bd156b88d28c48d42f6d2f18151cbedefb5bb040b54d6f2177241f31"},
+  {"name":"1,000 groups","data":"rows","expression":"rows{customer: $sum(quantity)}","sha256":"5890f75db45e0e80fab0373aac42829d36006f3860439470db9b7e84fb3155e5"},
+  {"name":"One large group","data":"rows","runs":1,"expression":"rows{\"all\": {\"count\": $count($), \"most\": $max(price), \"ids\": id}}","sha256":"08b0b0f118cd166edb75bc7db3000c67bc891b3486f46884ed817fe83b8c9246"},
+  {"name":"Function for each row","data":"rows","expression":"$map(rows, function($row, $i){$row.price + $i})","sha256":"0c5088dd44917d4cba25a047a8f583214a332657fc6fe1d5f696e6ca7090b9dd"},
+  {"name":"Reduce","data":"rows","expression":"$reduce(rows.quantity, function($a, $b){$a + $b})","sha256":"ad1e2e29fe1631ddf7bedaadffe63c4efd61e6909a1ed0648e7b9645bd27dab5"},
+  {"name":"Pattern","data":"rows","expression":"$count(rows[$contains(customer, /^c[0-9]7$/)])","sha256":"bdc5d8a48c23897906b09a9a3680bd2e9c8b3121edbda36f949800f0959c8d55"},
+  {"name":"Change a copy","data":"rows","expression":"$ ~> |rows[quantity = 1]|{\"price\": price * 2}, \"region\"|","sha256":"54566313589f73601d17a7de598c1f0ca941c6901b74dcf126fca9e31b03664e"},
+  {"name":"Lines without a context","data":"orders","expression":"orders.lines.{\"line\": id, \"order\": 1}","sha256":"228440c82e169f609ff9cff22d4f302e37170acc34471e18632bbbc9fc8026b9"},
+  {"name":"Lines with the parent","data":"orders","expression":"orders.lines.{\"line\": id, \"order\": %.id}","sha256":"bc3b197b7b14d0e490d26d60b4251f7ff3b5bc020fdaa4b4b00871ab41318870"},
+  {"name":"Lines with a variable","data":"orders","expression":"orders@$o.$o.lines.{\"line\": id, \"order\": $o.id}","sha256":"bc3b197b7b14d0e490d26d60b4251f7ff3b5bc020fdaa4b4b00871ab41318870"},
+  {"name":"Lines with a position","data":"orders","expression":"orders#$o.lines.{\"line\": id, \"order\": $o}","sha256":"e970475cdf34bafc61dbabb67568e000e30eb74f3f7194bd9737a5008e00b5d2"},
+  {"name":"Join","data":"join","expression":"orders@$o.customers@$c[$c.id = $o.customer].{\"order\": $o.id, \"name\": $c.name}","sha256":"c103e10fd40d6fb2d44f4cc1c744a56217c89dd265f7b88ab5b21698bdb84172"},
+  {"name":"Deep document, all values","data":"deep","expression":"$sum(**.value)","sha256":"b25f245ad9ae6a927e936248e6dc0f65e8a32d69902673812d9899fe11c16d45"},
+  {"name":"Deep document, recursion","data":"deep","expression":"($depth := function($node){$node.child ? 1 + $depth($node.child) : 1}; $depth($))","sha256":"40510175845988f13f6162ed8526f0b09f73384467fa855e1e79b44a56562a58"},
+  {"name":"Deep document, as text","data":"deep","expression":"$length($string($))","sha256":"c4f875c228f6d4028b79dc33a253d6cbe3a23b49cbdb9e29c61dc5387cae441e"}
+]

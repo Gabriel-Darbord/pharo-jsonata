@@ -19,9 +19,9 @@ Class {
 JSONataObject class >> isIndex: aString [
 	"Answer whether the key names an index of a JavaScript array: a whole number below 2 raisedTo: 32, without a leading zero."
 
-	aString size = 1 ifTrue: [ ^ aString first between: $0 and: $9 ].
-	(aString size between: 2 and: 10) ifFalse: [ ^ false ].
-	aString first == $0 ifTrue: [ ^ false ].
+	(aString isNotEmpty and: [ aString first between: $0 and: $9 ]) ifFalse: [ ^ false ].
+	aString size = 1 ifTrue: [ ^ true ].
+	(aString first == $0 or: [ aString size > 10 ]) ifTrue: [ ^ false ].
 	^ (aString allSatisfy: [ :character | character between: $0 and: $9 ]) and: [ aString asInteger < 4294967295 ]
 ]
 
@@ -29,15 +29,17 @@ JSONataObject class >> isIndex: aString [
 JSONataObject class >> keysOf: aDictionary [
 	"Answer the keys in the order JavaScript gives them."
 
-	| keys indexes |
+	| keys indexes hasIndex |
 	keys := aDictionary keys.
+	hasIndex := false.
 	keys do: [ :key |
 			key isString ifFalse: [
 					^ (JSONataError code: 'P2001')
 						  value: key class name;
-						  signal ] ].
+						  signal ].
+			hasIndex := hasIndex or: [ self isIndex: key ] ].
+	hasIndex ifFalse: [ ^ keys ].
 	indexes := keys select: [ :key | self isIndex: key ].
-	indexes ifEmpty: [ ^ keys ].
 	^ (indexes sorted: [ :a :b | a asInteger < b asInteger ]) , (keys reject: [ :key | self isIndex: key ])
 ]
 

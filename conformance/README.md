@@ -1,6 +1,7 @@
 # Tests that come from the reference
 
 - `test-suite/` is the test suite of the reference.
+- `large/` has expressions for large inputs, with the hash of the result that the reference gives.
 - `differential/` has expressions that a program generated, with what the reference gives for them. [`tools/README.md`](../tools/README.md) says how they are made, and how to add one.
 
 ## The test suite of the reference
