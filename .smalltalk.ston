@@ -1,0 +1,13 @@
+SmalltalkCISpec {
+  #loading : [
+    SCIMetacelloLoadSpec {
+      #baseline : 'JSONata',
+      #directory : 'src',
+      #load : [ 'Tests' ],
+      #platforms : [ #pharo ]
+    }
+  ],
+  #testing : {
+    #packages : [ 'JSONata-Tests' ]
+  }
+}
