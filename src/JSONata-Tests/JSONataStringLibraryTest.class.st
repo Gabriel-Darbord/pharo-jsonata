@@ -70,6 +70,17 @@ JSONataStringLibraryTest >> testString [
 ]
 
 { #category : 'tests' }
+JSONataStringLibraryTest >> testStringOfNumbers [
+	"Only a number that is not whole is rounded to 15 digits. The copy that a transform makes follows the same rule."
+
+	self assertAll:
+		#( '$string(0.1 + 0.2)' '"0.3"' '$string(1234567890.123456789)' '"1234567890.12346"' '$string(1e21)' '"1e+21"' '$string(123456789012345678)'
+		   '"123456789012345680"' '"" & 12345678901234567890' '"12345678901234567000"' '$string([-1.2345678901234567e30])'
+		   '"[-1.2345678901234567e+30]"' ).
+	self on: '{"a": 123456789012345680}' assertAll: #( '$string($ ~> |$|{"b": 1}|)' '"{\"a\":123456789012345680,\"b\":1}"' )
+]
+
+{ #category : 'tests' }
 JSONataStringLibraryTest >> testUnicode [
 	"$length, $substring and $pad count characters. A character outside the first plane is one character."
 

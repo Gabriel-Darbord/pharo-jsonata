@@ -77,7 +77,7 @@ The pictures are those of XPath and XQuery. The words are in English.
 
 ### Which numbers
 
-All numbers are doubles, as in JavaScript. Integers are exact from -2^53 to 2^53. A larger integer of the input is passed on as it is, but it is rounded to a double as soon as an expression computes with it. A result can be infinite, and is the error `D1001` as soon as another operator or `$string` uses it. `$string` writes numbers with at most 15 digits.
+All numbers are doubles, as in JavaScript. Integers are exact from -2^53 to 2^53. A larger integer of the input is passed on as it is, but it is rounded to a double as soon as an expression computes with it. A result can be infinite, and is the error `D1001` as soon as another operator or `$string` uses it. `$string` and `&` write a number that is not whole with at most 15 digits, and a whole number with all the digits that a double keeps, at most 17.
 
 ```jsonata
 0.1 + 0.2                     /* 0.30000000000000004 */

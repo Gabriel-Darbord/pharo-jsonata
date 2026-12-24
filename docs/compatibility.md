@@ -17,7 +17,8 @@ The suite is stored without any change in [`conformance/test-suite`](../conforma
 | … that expect an error object | 32 |
 | Expressions in their own file | 28 |
 
-- A test checks these numbers. A file that is missing or cannot be read, a dataset that does not exist, a case without an expectation and a case that is there twice make the tests fail.
+- A test checks these numbers, and another one compares the SHA-256 of each file with [the list](../conformance/test-suite.sha256). A file that is changed, replaced, missing or added makes the tests fail. So do a file that cannot be read, a dataset that does not exist, and a case without an expectation.
+- A case that says the same as another one makes the tests fail too. The reference itself has 8 of them, and the test names these.
 - A result is compared with the types of its values. The order of the keys of an object does not count, as in the runner of the reference.
 - For an error, the code is compared, and each other field that the case names: the token, the position, the value.
 - The 11 cases with a time limit get the limits of the case: its depth, and its time. The runner of the reference sets both in the same way. When such a case expects an error, only the error of that limit is right.
@@ -74,6 +75,7 @@ An object of JavaScript puts keys that look like an index, such as `"10"`, first
 | --- | --- | --- |
 | `/a/ii`, `/+a/` | an exception of JavaScript | `P3001`, with a place |
 | `$sift({"a": 1})` | an exception of JavaScript | `T0410` |
+| `$ ~> \|**\|{"zz": 1}\|` when the pattern selects a `null` | an exception of JavaScript | leaves the `null` as it is |
 | A wrong signature of a function | sometimes an exception | `S0401`, `S0402` or `P3002` |
 
 ### Functions
@@ -82,6 +84,7 @@ An object of JavaScript puts keys that look like an index, such as `"10"`, first
 | --- | --- | --- |
 | `($f := $substring(?, 0, 1); $f({}))` | does not check the arguments of its own functions after a partial application | `T0410` |
 | `$string(?)` | `S0208` | a function |
+| `$power(7, 19)` | can be wrong in the last digit: 11398895185373142 | the exact power, rounded once: 11398895185373144 |
 | `$toMillis("2018.5")` | leaves the text to JavaScript, which guesses, and uses the time zone of the computer | `NaN` |
 | A separator of two characters in `$formatNumber` | is taken, and another fault is found later | `P3003` |
 
@@ -94,6 +97,10 @@ An object of JavaScript puts keys that look like an index, such as `"10"`, first
 - A place counts characters. An emoji counts as one, and as two in the reference.
 - After `~> $f`, the reference can report the place of an earlier call of the same function. Here it is the place of this call.
 - Some errors have no place in the reference. Here each one has one.
+
+### Texts of errors
+
+The reference writes the whole value in the text of an error. Here a long value is cut after 1,000 characters, because its text could fill the memory.
 
 ### Codes that do not happen
 

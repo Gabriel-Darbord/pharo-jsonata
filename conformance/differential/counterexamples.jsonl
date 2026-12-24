@@ -1,4 +1,4 @@
-{"reference":"jsonata 2.3.3","count":30}
+{"reference":"jsonata 2.3.3","count":35}
 {"number":1,"expression":"1 / -0","input":null,"value":"-Infinity"}
 {"number":2,"expression":"1 / -a","input":"{\"a\": 0}","value":"-Infinity"}
 {"number":3,"expression":"1 / (0 * -5)","input":null,"value":"-Infinity"}
@@ -29,3 +29,8 @@
 {"number":28,"expression":"$formatNumber(1, \"0,0\", {\"grouping-separator\": \"ab\"})","input":null,"code":"D3086","position":14,"here":"P3003 at 14","reason":"The specification asks for one character. The reference takes this one and then finds another fault in the picture."}
 {"number":29,"expression":"$toMillis(\"2018.5\")","input":null,"value":"1525132800000","here":"NaN","reason":"The reference leaves a text that is not ISO 8601 to the JavaScript engine."}
 {"number":30,"expression":"$fromMillis(0, \"[q1]\")","input":null,"value":"\"undefined\"","here":"D3133 at 12","reason":"The reference writes the text undefined for a component that does not exist."}
+{"number":31,"expression":"$string(123456789012345678)","input":null,"value":"\"123456789012345680\""}
+{"number":32,"expression":"\"\" & 12345678901234567890","input":null,"value":"\"12345678901234567000\""}
+{"number":33,"expression":"$formatBase(1e21, 36)","input":null,"value":"\"5v1j4f4ds7c000\""}
+{"number":34,"expression":"$formatBase(1663670057154798600, 6)","input":null,"value":"\"203501054521131400215400\""}
+{"number":35,"expression":"$power(7, 19)","input":null,"value":"11398895185373142","here":"11398895185373144","reason":"The power lies exactly between two doubles. The JavaScript engine computes it with a small error, and the other one is the rule of IEEE 754."}

@@ -17,10 +17,12 @@ JSONataNumberLibraryTest >> inverseOf: aString [
 
 { #category : 'tests' }
 JSONataNumberLibraryTest >> testFormatBase [
+	"The text of a number that is larger than 2 raisedTo: 53 ends with zeros, and JavaScript decides how many."
 
 	self assertAll:
 		#( '$formatBase(100, 2)' '"1100100"' '$formatBase(255, 16)' '"ff"' '$formatBase(1, 1)' 'D3100 12' '$formatBase(2.5)'
-		   '"2"' )
+		   '"2"' '$formatBase(1e21, 36)' '"5v1j4f4ds7c000"' '$formatBase(-1e17, 3)' '"-122222200201121122011121220002021100"'
+		   '$formatBase(1663670057154798600, 6)' '"203501054521131400215400"' )
 ]
 
 { #category : 'tests' }
@@ -111,4 +113,13 @@ JSONataNumberLibraryTest >> testRounding [
 	self assertAll:
 		#( '$round(2.5)' '2' '$round(3.5)' '4' '$round(-1.5)' '-2' '$round(1.005, 2)' '1' '$round(12345, -2)' '12300' '$floor(-1.5)'
 		   '-2' '$ceil(1.2)' '2' '$abs(-3)' '3' )
+]
+
+{ #category : 'tests' }
+JSONataNumberLibraryTest >> testTextBetweenTwoNumbers [
+	"Each of these doubles is exactly between two shortest texts. JavaScript takes the even one, unless it names another double."
+
+	#( 1864280433514165.25 '1864280433514165.2' 1864280433514165.75 '1864280433514165.8' 138327147350373.125 '138327147350373.12'
+	   5.9604644775390625e-8 '5.960464477539063e-8' ) pairsDo: [ :number :text |
+		self assert: (JSONataWriter write: number) equals: text ]
 ]

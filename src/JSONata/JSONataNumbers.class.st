@@ -82,7 +82,7 @@ JSONataNumbers class >> digitsFrom: aStream [
 JSONataNumbers class >> digitsOf: aNumber do: aBlock [
 	"Give the block the shortest digits that name this positive number and no other, and how many of them stand before the decimal point: a negative count tells the zeros that follow the point."
 
-	| text exponentIndex mantissa pointIndex whole exponent digits leading |
+	| text exponentIndex mantissa pointIndex whole exponent digits leading pointPosition |
 	aNumber = 0 ifTrue: [ ^ aBlock value: '0' value: 1 ].
 	text := aNumber printString.
 	exponentIndex := text indexOf: $e.
@@ -96,9 +96,9 @@ JSONataNumbers class >> digitsOf: aNumber do: aBlock [
 	whole := mantissa first: pointIndex - 1.
 	digits := whole , (mantissa allButFirst: (pointIndex min: mantissa size)).
 	leading := digits findFirst: [ :digit | digit ~~ $0 ].
-	^ aBlock
-		  value: ((digits allButFirst: leading - 1) trimRight: [ :digit | digit == $0 ])
-		  value: whole size + exponent - leading + 1
+	digits := (digits allButFirst: leading - 1) trimRight: [ :digit | digit == $0 ].
+	pointPosition := whole size + exponent - leading + 1.
+	^ aBlock value: (self evenDigits: digits point: pointPosition of: aNumber) value: pointPosition
 ]
 
 { #category : 'arithmetic' }
@@ -114,6 +114,19 @@ JSONataNumbers class >> divide: aNumber by: anotherNumber [
 	^ aNumber > 0 == (self isNegativeZero: anotherNumber)
 		  ifTrue: [ Float negativeInfinity ]
 		  ifFalse: [ Float infinity ]
+]
+
+{ #category : 'private - printing' }
+JSONataNumbers class >> evenDigits: digits point: anInteger of: aNumber [
+	"The number can lie exactly between two texts that are both the shortest. Pharo takes the greater one, and JavaScript the even one. Only a float with nearly all of its digits can be in this case. The even text does not name a power of two when the doubles below it are too close."
+
+	| lower unit |
+	(aNumber isFloat and: [ digits size >= 15 and: [ digits last digitValue odd ] ]) ifFalse: [ ^ digits ].
+	lower := digits asInteger - 1.
+	unit := 10 raisedTo: anInteger - digits size.
+	^ ((self exact: aNumber) = (lower + (1 / 2) * unit) and: [ (lower * unit) asFloat = aNumber ])
+		  ifTrue: [ lower printString ]
+		  ifFalse: [ digits ]
 ]
 
 { #category : 'converting' }
@@ -342,19 +355,20 @@ JSONataNumbers class >> print: aNumber on: aStream [
 
 { #category : 'printing' }
 JSONataNumbers class >> print: aNumber radix: anInteger [
-	"Answer the text of a whole number. From 2 raisedTo: 53 on, JavaScript writes zeros for the digits that a double does not keep."
+	"Answer the text of a whole number. JavaScript computes the digits with doubles. It writes zeros at the end, as long as the number without the next digit is still 2 raisedTo: 53 or more. Above that, only the digit before the zeros can lose something."
 
-	| zeros number |
+	| zeros number digit whole |
 	(anInteger = 10 or: [ (self isFinite: aNumber) not ]) ifTrue: [ ^ self print: aNumber ].
 	zeros := 0.
-	number := aNumber abs.
-	[ number >= MaxSafeInteger ] whileTrue: [
-			number := (self exact: number) / anInteger.
-			number := number asFloat.
+	number := aNumber abs asFloat.
+	[ number / anInteger >= MaxSafeInteger ] whileTrue: [
+			number := number / anInteger.
 			zeros := zeros + 1 ].
+	digit := (self exact: number) \\ anInteger.
+	whole := (number - digit asFloat / anInteger) truncated * anInteger + digit truncated.
 	^ String streamContents: [ :stream |
 			  aNumber < 0 ifTrue: [ stream nextPut: $- ].
-			  stream << (number truncated printStringBase: anInteger) asLowercase.
+			  stream << (whole printStringBase: anInteger) asLowercase.
 			  zeros timesRepeat: [ stream nextPut: $0 ] ]
 ]
 
@@ -445,11 +459,11 @@ JSONataNumbers class >> roundHalfToEven: aNumber [
 
 { #category : 'converting' }
 JSONataNumbers class >> roundToFifteenDigits: aNumber [
-	"Answer the number that has the 15 most significant digits of this one, as `Number(value.toPrecision(15))` does. It hides the last digits that binary fractions add: 0.1 + 0.2 gives 0.3."
+	"Answer the number that `$string` writes. As in the reference, a number that is not whole gets the 15 most significant digits of this one, as `Number(value.toPrecision(15))` does. It hides the last digits that binary fractions add: 0.1 + 0.2 gives 0.3."
 
 	| number power scaled |
 	number := self normalize: aNumber.
-	number isInteger ifTrue: [ ^ number ].
+	(self isWhole: number) ifTrue: [ ^ number ].
 	self digitsOf: number abs do: [ :digits :pointPosition |
 			digits size <= 15 ifTrue: [ ^ number ].
 			power := pointPosition - 15 ].
