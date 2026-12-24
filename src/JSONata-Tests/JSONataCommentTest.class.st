@@ -5,6 +5,9 @@ I run the examples in the comments of the classes and on the pages of the docume
 3 + 4.	""7""
 1 / 0	""ZeroDivide: ""
 ```
+
+A page can also have blocks marked `jsonata`. After each expression, a comment `/* */` holds its result as JSON, or the word `nothing`, or the code of its error. The input is the last block marked `json` above it.
+
 "
 Class {
 	#name : 'JSONataCommentTest',
@@ -31,12 +34,12 @@ JSONataCommentTest >> commentedClasses [
 
 { #category : 'support' }
 JSONataCommentTest >> declarationsFor: aString [
-	"The variables of an example are not declared in it, as in a playground."
+	"The variables of an example are not declared in it, as in a playground. A name with a dollar belongs to an expression of the language."
 
 	| names |
 	(aString trimLeft beginsWith: '|') ifTrue: [ ^ '' ].
 	names := (aString substrings: ' ' , String lf , String tab) overlappingPairsCollect: [ :first :second |
-		         second = ':=' ifTrue: [ first ] ].
+		         (second = ':=' and: [ first allSatisfy: #isAlphaNumeric ]) ifTrue: [ first ] ].
 	^ '| {1} |' format: { (' ' join: (names copyWithout: nil) asSet) }
 ]
 
@@ -52,6 +55,55 @@ JSONataCommentTest >> examplesOnPage: aString [
 	"The blocks of a page are one example: the reader follows them from the top."
 
 	^ self resultsIn: ('.' , String lf join: (self blocksIn: aString))
+]
+
+{ #category : 'support' }
+JSONataCommentTest >> expectedValue: aString [
+	"The comment is JSON, `nothing`, or the code of an error."
+
+	aString = 'nothing' ifTrue: [ ^ JSONataCanonicalText of: JSONata undefined ].
+	(JSONataError codes includes: aString) ifTrue: [ ^ aString ].
+	^ JSONataCanonicalText of: (JSONataTestReader fromString: aString)
+]
+
+{ #category : 'support' }
+JSONataCommentTest >> expressionFailuresOn: aString named: aName [
+	"The input of the expressions is the last block of JSON above them."
+
+	| input failures |
+	input := JSONata undefined.
+	failures := OrderedCollection new.
+	((aString withLineEndings: String lf) splitOn: '```') withIndexDo: [ :part :index |
+			index even ifTrue: [
+					(part beginsWith: 'json' , String lf) ifTrue: [ input := JSONataTestReader fromString: (part allButFirst: 4) trimBoth ].
+					(part beginsWith: 'jsonata' , String lf) ifTrue: [
+							(self expressionsIn: (part allButFirst: 7)) do: [ :example |
+									| actual |
+									actual := self valueOf: example key on: input.
+									actual = (self expectedValue: example value) ifFalse: [
+											failures add: {
+													aName.
+													example key.
+													example value.
+													actual } ] ] ] ] ].
+	^ failures
+]
+
+{ #category : 'support' }
+JSONataCommentTest >> expressionsIn: aBlock [
+	"Answer associations between an expression and the text of the comment after it."
+
+	| source examples |
+	source := aBlock readStream.
+	examples := OrderedCollection new.
+	[
+		source
+			skipSeparators;
+			atEnd ] whileFalse: [
+			| expression |
+			expression := (source upToAll: '/*') trimBoth.
+			examples add: expression -> (source upToAll: '*/') trimBoth ].
+	^ examples
 ]
 
 { #category : 'support' }
@@ -71,6 +123,14 @@ JSONataCommentTest >> failuresOf: aCollection in: aName [
 JSONataCommentTest >> isTextOfAnError: aString [
 
 	^ Error allSubclasses anySatisfy: [ :class | aString beginsWith: class name , ':' ]
+]
+
+{ #category : 'support' }
+JSONataCommentTest >> pages [
+
+	| directory |
+	directory := JSONataRepository directory.
+	^ { (directory / 'README.md') } , (directory / 'docs' filesMatching: '*.md')
 ]
 
 { #category : 'support' }
@@ -123,11 +183,14 @@ JSONataCommentTest >> testExamplesOfTheClasses [
 { #category : 'tests' }
 JSONataCommentTest >> testExamplesOfTheDocumentation [
 
-	| directory pages |
-	directory := JSONataRepository directory.
-	pages := { (directory / 'README.md') } , (directory / 'docs' filesMatching: '*.md').
-	self assert: pages size > 5.
-	self assertEmpty: (pages flatCollect: [ :page | self failuresOf: (self examplesOnPage: page contents) in: page basename ])
+	self assert: self pages size > 5.
+	self assertEmpty: (self pages flatCollect: [ :page | self failuresOf: (self examplesOnPage: page contents) in: page basename ])
+]
+
+{ #category : 'tests' }
+JSONataCommentTest >> testExpressionsOfTheDocumentation [
+
+	self assertEmpty: (self pages flatCollect: [ :page | self expressionFailuresOn: page contents named: page basename ])
 ]
 
 { #category : 'tests' }
@@ -136,6 +199,22 @@ JSONataCommentTest >> testResultsAreFound [
 	self assertCollection: (self examplesIn: 'Look: ```smalltalk x := ''a"b''. x size. "3" x "''a""b''" ``` ') asArray equals: {
 			(' x := ''a"b''. x size. ' -> '3').
 			(' x := ''a"b''. x size.  x ' -> '''a"b''') }
+]
+
+{ #category : 'tests' }
+JSONataCommentTest >> testWrongExpressionsAreFound [
+
+	| page |
+	page := '```json
+[1, 2]
+```
+```jsonata
+$[0]   /* 1 */
+$.x    /* nothing */
+$ + 1  /* T2001 */
+$[1]   /* 1 */
+```'.
+	self assert: (self expressionFailuresOn: page named: 'page') asArray equals: { { 'page'. '$[1]'. '1'. '2' } }
 ]
 
 { #category : 'support' }
@@ -150,6 +229,14 @@ JSONataCommentTest >> textIn: aStream [
 						  text.
 						  (self textIn: aStream) } ]
 		  ifFalse: [ text ]
+]
+
+{ #category : 'support' }
+JSONataCommentTest >> valueOf: anExpression on: anObject [
+
+	^ [ JSONataCanonicalText of: (JSONata evaluate: anExpression on: anObject) ]
+		  on: JSONataError
+		  do: [ :error | error code ]
 ]
 
 { #category : 'support' }

@@ -331,7 +331,7 @@ JSONataError >> insertFrom: input on: output [
 JSONataError >> isLimit [
 	"Answer whether the evaluation used more than its limits allow. `$eval` does not wrap these errors, so they always reach the program."
 
-	^ #( 'D1011' 'D1012' 'P1001' 'P1002' 'P1003' 'P1004' ) includes: code
+	^ #( 'D1011' 'D1012' 'D2015' 'P1001' 'P1002' 'P1003' 'P1004' ) includes: code
 ]
 
 { #category : 'private' }

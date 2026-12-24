@@ -13,12 +13,12 @@ Class {
 JSONataLimitsTest >> codeOf: aString on: anObject limits: aBlock [
 
 	| expression limits |
-	expression := JSONata compile: aString.
 	limits := JSONataLimits new.
 	aBlock value: limits.
+	expression := JSONata compile: aString.
 	expression limits: limits.
 	^ (self errorOf: [ expression evaluate: anObject ]) in: [ :error |
-			  self assert: (error isLimit or: [ error code = 'D2015' ]).
+			  self assert: error isLimit.
 			  error code ]
 ]
 
@@ -83,6 +83,12 @@ JSONataLimitsTest >> testLimitsAreForEachEvaluation [
 			 steps: 200;
 			 yourself).
 	10 timesRepeat: [ self assert: (expression evaluate: nil) equals: 1275 ]
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testLimitsReachTheProgramThroughEval [
+
+	self assert: (self codeOf: '$eval("[1..101]")' on: nil limits: [ :limits | limits length: 100 ]) equals: 'D2015'
 ]
 
 { #category : 'tests' }
