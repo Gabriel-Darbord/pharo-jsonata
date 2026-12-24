@@ -1,0 +1,35 @@
+{"reference":"jsonata 2.3.3","count":34}
+{"number":1,"expression":"1 / -0","input":null,"value":"-Infinity"}
+{"number":2,"expression":"1 / -a","input":"{\"a\": 0}","value":"-Infinity"}
+{"number":3,"expression":"1 / (0 * -5)","input":null,"value":"-Infinity"}
+{"number":4,"expression":"1 / (-5 % 5)","input":null,"value":"-Infinity"}
+{"number":5,"expression":"1 / (0 / -5)","input":null,"value":"-Infinity"}
+{"number":6,"expression":"1 / $ceil(-0.4)","input":null,"value":"-Infinity"}
+{"number":7,"expression":"1 / $number(\"-0\")","input":null,"value":"-Infinity"}
+{"number":8,"expression":"1 / $power(-0, 3)","input":null,"value":"-Infinity"}
+{"number":9,"expression":"1 / $max([-0, 0])","input":null,"value":"Infinity"}
+{"number":10,"expression":"1 / $min([0, -0])","input":null,"value":"-Infinity"}
+{"number":11,"expression":"a#$i.(1 / -$i)","input":"{\"a\": [4, 5]}","value":"[-Infinity,-1]"}
+{"number":12,"expression":"-0","input":null,"value":"0"}
+{"number":13,"expression":"{\"a\": $assert(1 = 2, \"first\"), \"b\": $error(\"second\")}","input":null,"code":"D3137","position":43,"here":"D3141 at 14","reason":"Several parts of one array or object fail. The reference evaluates them side by side, and gives the error that needs the fewest steps; this library evaluates them from left to right."}
+{"number":14,"expression":"[$round([], 1), $toMillis(\"nothing\")]","input":null,"code":"D3110","position":26,"here":"T0410 at 8","reason":"Several parts of one array or object fail. The reference evaluates them side by side, and gives the error that needs the fewest steps; this library evaluates them from left to right."}
+{"number":15,"expression":"($first := $substring(?, 0, 1); $first({}))","input":null,"value":"\"\"","here":"T0410 at 39","reason":"The reference does not check the arguments of a partial application of one of its own functions."}
+{"number":16,"expression":"$map([1, 2], $substring(?, 0, 1))","input":null,"value":"[\"\",\"\"]","here":"T0410 at 5","reason":"The reference does not check the arguments of a partial application of one of its own functions."}
+{"number":17,"expression":"$fromMillis(0, \"[Y]-[aM01]\")","input":null,"value":"\"1970-undefined\"","here":"D3133 at 12","reason":"The reference writes the text undefined for a component that does not exist."}
+{"number":18,"expression":"$formatInteger(1 / 0, \"001\")","input":null,"value":"\"Infinity\"","here":"D1001 at 15","reason":"The reference writes an infinite number in an integer picture."}
+{"number":19,"expression":"items{name: $count($)}","input":"{\"items\": []}","failure":"input changed","here":"{}","reason":"The reference adds an empty item to the array of the input when it groups an empty array."}
+{"number":20,"expression":"$merge([items{name: $count($)}, $])","input":"{\"items\": []}","failure":"input changed","here":"{\"items\":[]}","reason":"The reference adds an empty item to the array of the input when it groups an empty array."}
+{"number":21,"expression":"$contains(\"b\", /b/) ?: 1","input":null,"failure":"pattern lost","here":"true","reason":"The reference loses the patterns on the left side of ?: and may then fail or never end."}
+{"number":22,"expression":"/a/ii","input":null,"failure":"exception","here":"P3001 at 5","reason":"The reference fails with an exception of JavaScript, which is no error of the language."}
+{"number":23,"expression":"$sift({\"a\": 1})","input":null,"failure":"exception","here":"T0410 at 6","reason":"The reference fails with an exception of JavaScript, which is no error of the language."}
+{"number":24,"expression":"$replace(\"a\", \"a\", function($m){\"b\"})","input":null,"value":"\"async function (...params) {\\u000a                    // invoke func\\u000a                    return await apply(arg, params, null, environment);\\u000a                }\"","here":"D3012 at 9","reason":"The reference takes the function for a text, and answers its source, when the pattern is a string."}
+{"number":25,"expression":"/1/(123)","input":null,"value":"{\"match\":\"1\",\"start\":0,\"end\":1,\"groups\":[],\"next\":function}","here":"T0410 at 4","reason":"The reference searches a pattern in what is not a string."}
+{"number":26,"expression":"/un/()","input":null,"value":"{\"match\":\"un\",\"start\":0,\"end\":2,\"groups\":[],\"next\":function}","here":"undefined","reason":"The reference searches a pattern in the text undefined."}
+{"number":27,"expression":"$string(?)","input":null,"code":"S0208","position":10,"here":"function","reason":"The reference cannot apply a part of its own functions that have a default argument."}
+{"number":28,"expression":"$formatNumber(1, \"0,0\", {\"grouping-separator\": \"ab\"})","input":null,"code":"D3086","position":14,"here":"P3003 at 14","reason":"The specification asks for one character. The reference takes this one and then finds another fault in the picture."}
+{"number":29,"expression":"$toMillis(\"2018.5\")","input":null,"value":"1525132800000","here":"NaN","reason":"The reference leaves a text that is not ISO 8601 to the JavaScript engine."}
+{"number":30,"expression":"$fromMillis(0, \"[q1]\")","input":null,"value":"\"undefined\"","here":"D3133 at 12","reason":"The reference writes the text undefined for a component that does not exist."}
+{"number":31,"expression":"$string(123456789012345678)","input":null,"value":"\"123456789012345680\""}
+{"number":32,"expression":"\"\" & 12345678901234567890","input":null,"value":"\"12345678901234567000\""}
+{"number":33,"expression":"$formatBase(1e21, 36)","input":null,"value":"\"5v1j4f4ds7c000\""}
+{"number":34,"expression":"$formatBase(1663670057154798600, 6)","input":null,"value":"\"203501054521131400215400\""}

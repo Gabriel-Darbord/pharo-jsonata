@@ -1,0 +1,87 @@
+name: CI
+
+# Every push and pull request runs this workflow, so its gate always reports.
+# changes.yml tells whether the tests read what the change touches. The
+# version of Pharo in development runs in optional.yml.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  # Runs the JavaScript implementation, without Pharo. It checks that the
+  # stored files hold what that implementation gives, and makes the cases of
+  # the large comparison.
+  reference:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    name: Reference
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --prefix tools --ignore-scripts
+      - name: Check the counterexamples
+        run: node tools/counterexamples.js --check conformance/differential/counterexamples.jsonl
+      - name: Check the stored sample
+        run: node tools/generate.js 7 1000 | diff - conformance/differential/sample.jsonl
+      - name: Generate 10,000 cases
+        run: node tools/generate.js 1 10000 > cases.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cases
+          path: cases.jsonl
+          retention-days: 7
+          if-no-files-found: error
+
+  build:
+    needs: [changes, reference]
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: ${{ matrix.smalltalk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      # One version compares all the generated cases. The others compare the
+      # stored sample, which is one of the tests.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.smalltalk == 'Pharo64-14'
+        with:
+          name: cases
+          path: ${{ runner.temp }}
+      - if: matrix.smalltalk == 'Pharo64-14'
+        run: echo "JSONATA_DIFFERENTIAL=$RUNNER_TEMP/cases.jsonl" >> "$GITHUB_ENV"
+      # The tests hold the test suite of the reference and the large inputs.
+      - run: smalltalkci -s ${{ matrix.smalltalk }}
+        shell: bash
+        timeout-minutes: 30
+
+  # The one check to require: it passes when every job above passed, or was
+  # skipped because the change touches nothing it checks. A skipped matrix job
+  # reports under its unexpanded name, so requiring the matrix's own names
+  # would wait forever.
+  gate:
+    name: All jobs passed
+    needs: [changes, reference, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check every job
+        run: test "${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}" = true

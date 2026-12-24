@@ -1,0 +1,2 @@
+# The files of the reference must keep each byte: their hashes are checked.
+conformance/test-suite/** -text
