@@ -65,8 +65,10 @@ JSONataExporter >> setEvaluation: anEvaluation [
 
 { #category : 'visiting' }
 JSONataExporter >> visitArray: aCollection [
+	"The input is not an array of one array, it is that array."
 
 	aCollection isJSONataValue ifFalse: [ ^ aCollection ].
+	(aCollection isJSONataSequence and: [ aCollection isWrapper ]) ifTrue: [ ^ self visit: aCollection first ].
 	^ self copyOf: aCollection by: [ aCollection collect: [ :item | self visitItem: item ] as: Array ]
 ]
 

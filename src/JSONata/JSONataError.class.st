@@ -315,16 +315,16 @@ JSONataError >> insertAt: aName put: anObject [
 
 { #category : 'private' }
 JSONataError >> insertFrom: input on: output [
-	"Two braces ask for JSON, three for the text itself."
+	"Two braces ask for JSON, three for the text itself. A value can be too large to be written, or to be read by a person: only its beginning is shown."
 
 	| braces name |
 	braces := 0.
 	[ input peekFor: ${ ] whileTrue: [ braces := braces + 1 ].
 	name := input upTo: $}.
 	input next: braces - 1.
-	braces = 3
-		ifTrue: [ output nextPutAll: (self insertAt: name) asString ]
-		ifFalse: [ JSONataWriter write: (inserts at: name ifAbsent: [ JSONataUndefined soleInstance ]) on: output ]
+	output nextPutAll: (braces = 3
+			 ifTrue: [ (self insertAt: name) asString ]
+			 ifFalse: [ JSONataWriter beginningOf: (inserts at: name ifAbsent: [ JSONataUndefined soleInstance ]) size: 1000 ])
 ]
 
 { #category : 'testing' }

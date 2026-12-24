@@ -17,13 +17,13 @@ error value. "'2'"
 | Message | Answer |
 | --- | --- |
 | `code` | which error it is |
-| `messageText` | what went wrong, with the names and the values |
+| `messageText` | what went wrong, with the names and the values. Of a long value, only the first 1,000 characters are shown, and then `...`. |
 | `position` | the place that the reference reports: how many characters were read when the token of the error ended. When functions were running, it is the place of the outermost call. |
 | `start`, `stop` | the first and the last character of the smallest expression that failed. The first character of the text is 1. |
 | `line`, `column` | the place of `start` |
 | `excerpt` | that line of the expression, with the part underlined |
 | `calls` | the positions of the calls of functions that were running, from the outermost |
-| `token`, `value`, `value2`, `index` | what the message speaks about, when there is something |
+| `token`, `value`, `value2`, `index` | what the message speaks about, when there is something. A value is there as a whole. |
 | `cause` | the error inside, when `$eval` failed |
 | `isLimit` | whether a [limit](limits.md) stopped the evaluation |
 

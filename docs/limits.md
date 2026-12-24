@@ -38,9 +38,24 @@ deep limits: JSONataLimits strict.
 - **Functions given to functions.** `$map`, `$sort`, `$reduce`, `$replace` and the others count each call.
 - **`$eval`.** The text is compiled, and then its evaluation goes on with the counts of the evaluation around it. It does not get new limits.
 - **Patterns.** A pattern that tries very many ways is stopped by `steps:` and `milliseconds:`. The engine does not call itself, so a long text cannot fill the stack.
+- **Functions that call each other through the program.** When a block calls a function that it received, the work counts for the evaluation that is running.
 - **Values that hold themselves.** JSON has none, but the collections of a program can. `**` and `$string` stop at the depth.
 
+A function that an expression gives back to your program can be called after the evaluation. Each such call has the whole of the limits that the expression had, and so does each call from another expression: the steps start at zero, and the time starts at the call.
+
+```smalltalk
+count := JSONata compile: '($count := function($n){ $n = 0 ? "done" : $count($n - 1) }; $count)'.
+count limits: (JSONataLimits new
+	steps: 100;
+	yourself).
+function := count evaluate: nil.
+(1 to: 50) allSatisfy: [ :each | (function value: 5) = 'done' ]. "true"
+function value: 1000. "JSONataError: The evaluation needed more than 100 steps"
+```
+
 Two limits are fixed. `1..n` makes at most 10,000,000 numbers (`D2014`), as in the reference. The text of an expression can have 2,000 levels inside each other (`P1003`), and this is checked by `compile:`.
+
+The text of an error stays short. A value that an error speaks about can be very large, so the message shows at most the first 1,000 characters of its JSON, and then `...`. `error value` answers the whole value: be careful when you write it to a log. A text that the expression itself gives to `$error` or `$assert` is not cut, and `length:` covers it.
 
 ## What no limit covers
 

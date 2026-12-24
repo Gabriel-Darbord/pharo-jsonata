@@ -59,6 +59,69 @@ JSONataLimitsTest >> testDepth [
 ]
 
 { #category : 'tests' }
+JSONataLimitsTest >> testFunctionAfterTheEvaluation [
+	"Each call has the whole of the limits, and no more."
+
+	| double loop |
+	double := self valueOf: 'function($n){$n * 2}' limits: [ :limits | limits steps: 100 ].
+	1 to: 200 do: [ :each | self assert: (double value: each) equals: each * 2 ].
+	loop := self valueOf: '($f := function($n){$n = 0 ? "end" : $f($n - 1)}; $f)' limits: [ :limits | limits steps: 100 ].
+	self assert: (loop value: 2) equals: 'end'.
+	self assert: (self errorOf: [ loop value: 1000 ]) code equals: 'P1001'.
+	self assert: (loop value: 2) equals: 'end'
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testFunctionAfterTheTime [
+
+	| loop |
+	loop := self valueOf: '($f := function($n){$n = 0 ? "end" : $f($n - 1)}; $f)' limits: [ :limits | limits milliseconds: 100 ].
+	150 milliSeconds wait.
+	self assert: (loop value: 2) equals: 'end'.
+	self assert: (self errorOf: [ loop value: -1 ]) code equals: 'D1012'
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testFunctionDuringTheEvaluation [
+	"What the program calls while the expression runs counts together with it."
+
+	| expression |
+	expression := JSONata compile: '$repeat(function($n){$n + 1})'.
+	expression define: 'repeat' as: [ :function | (1 to: 200) inject: 0 into: [ :sum :each | function value: sum ] ].
+	self assert: (expression evaluate: nil) equals: 200.
+	expression limits: (JSONataLimits new
+			 steps: 100;
+			 yourself).
+	self assert: (self errorOf: [ expression evaluate: nil ]) code equals: 'P1001'
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testFunctionInAnotherExpression [
+
+	| double expression |
+	double := self valueOf: 'function($n){$n * 2}' limits: [ :limits | limits steps: 100 ].
+	expression := JSONata compile: '$sum([1..200].$double($))'.
+	self assert: (expression evaluate: nil with: { ('double' -> double) } asDictionary) equals: 40200.
+	expression limits: (JSONataLimits new
+			 steps: 100;
+			 yourself).
+	self assert: (self errorOf: [ expression evaluate: nil with: { ('double' -> double) } asDictionary ]) code equals: 'P1001'
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testFunctionOfAFailedEvaluation [
+	"The evaluation ended at its greatest depth, and the program kept a function of it."
+
+	| expression kept |
+	expression := JSONata compile: '($keep(function($n){$n + 1}); $f := function($n){1 + $f($n)}; $f(1))'.
+	expression define: 'keep' as: [ :function |
+			kept := function.
+			nil ].
+	self assert: (self errorOf: [ expression evaluate: nil ]) code equals: 'D1011'.
+	self assert: (kept value: 1) equals: 2
+]
+
+{ #category : 'tests' }
 JSONataLimitsTest >> testLength [
 
 	self assert: (self codeOf: '[1..101]' on: nil limits: [ :limits | limits length: 100 ]) equals: 'D2015'.
@@ -130,4 +193,15 @@ JSONataLimitsTest >> testStrictLimits [
 	expression := JSONata compile: '($f := function(){$f()}; $f())'.
 	expression limits: JSONataLimits strict.
 	self assert: (self errorOf: [ expression evaluate: nil ]) isLimit
+]
+
+{ #category : 'private' }
+JSONataLimitsTest >> valueOf: aString limits: aBlock [
+
+	| expression limits |
+	limits := JSONataLimits new.
+	aBlock value: limits.
+	expression := JSONata compile: aString.
+	expression limits: limits.
+	^ expression evaluate: nil
 ]

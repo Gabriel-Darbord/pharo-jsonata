@@ -1,7 +1,7 @@
 "
 I am one evaluation of an expression. I count what the limits bound, I remember the calls that are running, so that an error can tell where it comes from, and I hold what must stay the same from the beginning to the end: the time.
 
-`frame` holds the variables that any part of the expression can see. `pendingCall` is a call in tail position that is still to be made.
+`frame` holds the variables that any part of the expression can see. `pendingCall` is a call in tail position that is still to be made. `isRunning` tells a function that the expression answered, and that the program calls later, from one that the program calls while I work: the first starts the counts again.
 "
 Class {
 	#name : 'JSONataEvaluation',
@@ -19,7 +19,8 @@ Class {
 		'pendingCall',
 		'timestamp',
 		'random',
-		'trace'
+		'trace',
+		'isRunning'
 	],
 	#pools : [
 		'JSONataConstants'
@@ -152,8 +153,7 @@ JSONataEvaluation >> guard: aBlock [
 JSONataEvaluation >> initialize [
 
 	super initialize.
-	depth := 0.
-	steps := 0.
+	isRunning := false.
 	calls := OrderedCollection new
 ]
 
@@ -172,13 +172,11 @@ JSONataEvaluation >> leaveCall: aTailCall [
 
 { #category : 'initialization' }
 JSONataEvaluation >> limits: someLimits [
-	"The time starts now."
 
 	limits := someLimits.
 	maximumDepth := limits depth ifNil: [ SmallInteger maxVal ].
 	maximumLength := limits length ifNil: [ SmallInteger maxVal ].
-	deadline := limits milliseconds ifNotNil: [ :milliseconds | Time millisecondClockValue + milliseconds ].
-	self planCheckpoint
+	self startCounting
 ]
 
 { #category : 'errors' }
@@ -251,6 +249,16 @@ JSONataEvaluation >> replaceCallBy: aTailCall [
 
 { #category : 'evaluating' }
 JSONataEvaluation >> run: aBlock [
+	"Evaluate the block with the whole of the limits, unless I am running already: then it goes on with my counts."
+
+	isRunning ifTrue: [ ^ self runCounting: aBlock ].
+	self startCounting.
+	isRunning := true.
+	^ [ self runCounting: aBlock ] ensure: [ isRunning := false ]
+]
+
+{ #category : 'private' }
+JSONataEvaluation >> runCounting: aBlock [
 	"The errors that my functions signal do not know their place: I tell it to them. The place is that of the innermost expression, but the reference reports the position of the outermost call."
 
 	^ [ aBlock value ]
@@ -267,6 +275,18 @@ JSONataEvaluation >> spend: anInteger [
 
 	steps := steps + anInteger.
 	steps >= checkpoint ifTrue: [ self checkpoint ]
+]
+
+{ #category : 'limits' }
+JSONataEvaluation >> startCounting [
+	"Nothing is used of the limits, and the time starts now. A run that failed may have left calls that never ended."
+
+	depth := 0.
+	steps := 0.
+	calls removeAll.
+	pendingCall := nil.
+	deadline := limits milliseconds ifNotNil: [ :milliseconds | Time millisecondClockValue + milliseconds ].
+	self planCheckpoint
 ]
 
 { #category : 'accessing' }

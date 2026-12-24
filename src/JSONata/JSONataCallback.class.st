@@ -31,11 +31,19 @@ JSONataCallback >> arity [
 	^ function arity
 ]
 
+{ #category : 'testing' }
+JSONataCallback >> belongsTo: aFrame [
+	"Answer whether the evaluation that made me is the one that calls me."
+
+	^ aFrame evaluation == frame evaluation
+]
+
 { #category : 'applying' }
 JSONataCallback >> invoke: aCollection context: anObject in: aFrame [
 	"An expression got me back from the program."
 
-	^ function invoke: aCollection context: anObject in: aFrame
+	(self belongsTo: aFrame) ifTrue: [ ^ function invoke: aCollection context: anObject in: aFrame ].
+	^ self visit: aCollection context: anObject from: aFrame evaluation
 ]
 
 { #category : 'accessing' }
@@ -53,7 +61,8 @@ JSONataCallback >> parameterCount [
 { #category : 'applying' }
 JSONataCallback >> run: aCollection context: anObject in: aFrame [
 
-	^ function run: aCollection context: anObject in: aFrame
+	(self belongsTo: aFrame) ifTrue: [ ^ function run: aCollection context: anObject in: aFrame ].
+	^ self visit: aCollection context: anObject from: aFrame evaluation
 ]
 
 { #category : 'initialization' }
@@ -94,9 +103,24 @@ JSONataCallback >> value: anObject value: anotherObject value: aThirdObject [
 
 { #category : 'evaluating' }
 JSONataCallback >> valueWithArguments: aCollection [
-	"The limits of the evaluation that made me go on counting."
+	"While the evaluation that made me runs, its counts go on. After it, each call has the whole of its limits."
+
+	^ self valueWithArguments: aCollection context: nil
+]
+
+{ #category : 'private' }
+JSONataCallback >> valueWithArguments: aCollection context: anObject [
 
 	| evaluation |
 	evaluation := frame evaluation.
-	^ evaluation run: [ evaluation guard: [ evaluation export: (function applyTo: aCollection context: nil in: frame) ] ]
+	^ evaluation run: [ evaluation guard: [ evaluation export: (function applyTo: aCollection context: anObject in: frame) ] ]
+]
+
+{ #category : 'private' }
+JSONataCallback >> visit: aCollection context: anObject from: anEvaluation [
+	"Another expression calls me. Each evaluation keeps its own calls and counts, so only plain values and callbacks go from one to the other."
+
+	^ self
+		  valueWithArguments: (aCollection collect: [ :argument | anEvaluation export: argument ])
+		  context: (anEvaluation export: anObject)
 ]

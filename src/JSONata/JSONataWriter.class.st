@@ -18,6 +18,22 @@ Class {
 }
 
 { #category : 'writing' }
+JSONataWriter class >> beginningOf: anObject size: anInteger [
+	"Answer the text of the value. A longer one is cut, and ends with three dots. Nothing after the cut is visited, so the size bounds the time and the depth too."
+
+	| isWhole text |
+	isWhole := false.
+	text := String
+		        streamContents: [ :stream |
+				        self write: anObject on: stream.
+				        isWhole := true ]
+		        limitedTo: anInteger.
+	^ isWhole
+		  ifTrue: [ text ]
+		  ifFalse: [ text , '...' ]
+]
+
+{ #category : 'writing' }
 JSONataWriter class >> write: anObject [
 
 	^ self new write: anObject

@@ -10,6 +10,16 @@ Class {
 }
 
 { #category : 'tests' }
+JSONataRegistrationTest >> testArrayAsContext [
+	"When the input is an array, it stands for the argument that misses."
+
+	| expression |
+	expression := JSONata compile: '$size()'.
+	expression define: 'size' as: [ :array | array size ] signature: '<a-:n>'.
+	self assert: (expression evaluate: #( 1 2 3 )) equals: 3
+]
+
+{ #category : 'tests' }
 JSONataRegistrationTest >> testBlockAsCallback [
 
 	| expression |
@@ -43,6 +53,22 @@ JSONataRegistrationTest >> testErrorOfTheBlock [
 	expression := JSONata compile: '$divide(1)'.
 	expression define: 'divide' as: [ :number | number / 0 ].
 	self should: [ expression evaluate: nil ] raise: ZeroDivide
+]
+
+{ #category : 'tests' }
+JSONataRegistrationTest >> testFunctionOfAnotherExpression [
+	"The functions go in both directions, and calls in tail position are made where they belong."
+
+	| call |
+	call := JSONata evaluate: '($call := function($n, $f){$f($n)}; function($n, $f){$call($n, $f)})' on: nil.
+	self
+		assert: (JSONata
+				 evaluate: '($next := function($n){$n + 1}; $call(4, function($n){$next($n)}))'
+				 on: nil
+				 with: { ('call' -> call) } asDictionary)
+		equals: 5.
+	call := JSONata evaluate: 'function($array)<a-:n>{$count($array)}' on: nil.
+	self assert: (JSONata evaluate: '$call()' on: #( 1 2 3 ) with: { ('call' -> call) } asDictionary) equals: 3
 ]
 
 { #category : 'tests' }

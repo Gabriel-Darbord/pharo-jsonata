@@ -83,7 +83,7 @@ greeting evaluate: { 'names' -> #('Ada' 'Bob') } asDictionary. "#('Hello Ada' 'H
 ```
 
 - The block gets plain values. A missing argument is `JSONata undefined`. Arguments that are too many are dropped.
-- A function of the expression arrives as a `JSONataCallback`. It understands `value:` and works while the evaluation runs, and also after it.
+- A function of the expression arrives as a `JSONataCallback`. It understands `value:` and works while the evaluation runs, and also after it. After it, each call has the whole of the [limits](limits.md) of the expression. `$now()` still gives the time of that evaluation.
 - The block must give a value of the table above, or `JSONata undefined`. Anything else is the error `P2001`.
 - An error in the block is not changed: it goes to your program as it is.
 - The block must not change its arguments: they can be parts of the input.

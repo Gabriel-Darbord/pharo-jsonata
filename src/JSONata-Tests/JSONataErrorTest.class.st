@@ -67,6 +67,34 @@ JSONataErrorTest >> testExcerpt [
 ]
 
 { #category : 'tests' }
+JSONataErrorTest >> testMessageOfALargeValue [
+	"The first value would have a text of 2 raisedTo: 43 characters, and the second one is deeper than what can be written."
+
+	#( '($f := function($s, $n){$n = 0 ? $s : $f({"a": $s, "b": $s}, $n - 1)}; $x := $f(0, 40); -$x)'
+	   '($f := function($s, $n){$n = 0 ? $s : $f({"a": $s}, $n - 1)}; $x := $f(0, 20000); -$x)' ) do: [ :source |
+			| expression error |
+			expression := JSONata compile: source.
+			expression limits: JSONataLimits strict.
+			error := self errorOf: [ expression evaluate: nil ].
+			self assert: error code equals: 'D1002'.
+			self assert: error messageText size < 1100.
+			self assert: (error messageText endsWith: '...').
+			self assert: (error description includesSubstring: error messageText).
+			self assert: (error value includesKey: 'a') ]
+]
+
+{ #category : 'tests' }
+JSONataErrorTest >> testMessageOfALongText [
+
+	| error |
+	error := self errorOf: [ JSONata evaluate: '-$' on: (String new: 998 withAll: $a) ].
+	self assert: (error messageText endsWith: 'a"').
+	error := self errorOf: [ JSONata evaluate: '-$' on: (String new: 999 withAll: $a) ].
+	self assert: (error messageText endsWith: 'a...').
+	self assert: error value size equals: 999
+]
+
+{ #category : 'tests' }
 JSONataErrorTest >> testMessageOfTheProgram [
 
 	self assert: (self errorOf: [ JSONata evaluate: '$error("Too low")' on: nil ]) messageText equals: 'Too low'
