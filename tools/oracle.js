@@ -4,6 +4,9 @@
 // everything outside ASCII is written as units of UTF-16.
 'use strict';
 
+// Dates that JavaScript reads itself depend on the time zone of the computer.
+process.env.TZ = 'UTC';
+
 const jsonata = require('jsonata');
 const { version } = require('jsonata/package.json');
 

@@ -82,7 +82,7 @@ An object of JavaScript puts keys that look like an index, such as `"10"`, first
 | --- | --- | --- |
 | `($f := $substring(?, 0, 1); $f({}))` | does not check the arguments of its own functions after a partial application | `T0410` |
 | `$string(?)` | `S0208` | a function |
-| `$toMillis("2018.5")` | leaves the text to JavaScript, which guesses | `NaN` |
+| `$toMillis("2018.5")` | leaves the text to JavaScript, which guesses, and uses the time zone of the computer | `NaN` |
 | A separator of two characters in `$formatNumber` | is taken, and another fault is found later | `P3003` |
 
 ### Patterns

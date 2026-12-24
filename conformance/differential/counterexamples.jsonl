@@ -27,5 +27,5 @@
 {"number":26,"expression":"/un/()","input":null,"value":"{\"match\":\"un\",\"start\":0,\"end\":2,\"groups\":[],\"next\":function}","here":"undefined","reason":"The reference searches a pattern in the text undefined."}
 {"number":27,"expression":"$string(?)","input":null,"code":"S0208","position":10,"here":"function","reason":"The reference cannot apply a part of its own functions that have a default argument."}
 {"number":28,"expression":"$formatNumber(1, \"0,0\", {\"grouping-separator\": \"ab\"})","input":null,"code":"D3086","position":14,"here":"P3003 at 14","reason":"The specification asks for one character. The reference takes this one and then finds another fault in the picture."}
-{"number":29,"expression":"$toMillis(\"2018.5\")","input":null,"value":"1525125600000","here":"NaN","reason":"The reference leaves a text that is not ISO 8601 to the JavaScript engine."}
+{"number":29,"expression":"$toMillis(\"2018.5\")","input":null,"value":"1525132800000","here":"NaN","reason":"The reference leaves a text that is not ISO 8601 to the JavaScript engine."}
 {"number":30,"expression":"$fromMillis(0, \"[q1]\")","input":null,"value":"\"undefined\"","here":"D3133 at 12","reason":"The reference writes the text undefined for a component that does not exist."}

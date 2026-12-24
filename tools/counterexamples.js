@@ -19,7 +19,11 @@ async function main(file, isCheck) {
   const text = result.map(line => JSON.stringify(line) + '\n').join('');
   if (!isCheck) return writeFileSync(file, text);
   if (text === readFileSync(file, 'utf8')) return console.log(`${lines.length} counterexamples are what ${result[0].reference} gives`);
-  console.error(`${file} is not what ${result[0].reference} gives`);
+  const before = readFileSync(file, 'utf8').split('\n');
+  console.error(`${file} is not what ${result[0].reference} gives:`);
+  text.split('\n').forEach((line, index) => {
+    if (line !== before[index]) console.error(`- ${before[index]}\n+ ${line}`);
+  });
   process.exitCode = 1;
 }
 
