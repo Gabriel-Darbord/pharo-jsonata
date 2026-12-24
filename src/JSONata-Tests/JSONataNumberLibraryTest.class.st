@@ -16,6 +16,13 @@ JSONataNumberLibraryTest >> inverseOf: aString [
 ]
 
 { #category : 'tests' }
+JSONataNumberLibraryTest >> testExactPower [
+	"The exact power is 11398895185373143, between two doubles: the even one is right. The text shows the double, whose last digit is 4."
+
+	self assertAll: #( '$power(7, 19)' '11398895185373144' '$power(9, 17)' '16677181699666568' )
+]
+
+{ #category : 'tests' }
 JSONataNumberLibraryTest >> testFormatBase [
 	"The text of a number that is larger than 2 raisedTo: 53 ends with zeros, and JavaScript decides how many."
 

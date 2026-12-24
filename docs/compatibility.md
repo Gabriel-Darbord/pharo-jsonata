@@ -84,7 +84,7 @@ An object of JavaScript puts keys that look like an index, such as `"10"`, first
 | --- | --- | --- |
 | `($f := $substring(?, 0, 1); $f({}))` | does not check the arguments of its own functions after a partial application | `T0410` |
 | `$string(?)` | `S0208` | a function |
-| `$power(7, 19)` | can be wrong in the last digit: 11398895185373142 | the exact power, rounded once: 11398895185373144 |
+| `$power(7, 19)` | the last digit depends on the computer: Node 24 gives 11398895185373142 on a Mac with an ARM processor, and 11398895185373144 on the Linux machine of CI | the exact power, rounded once: 11398895185373144 |
 | `$toMillis("2018.5")` | leaves the text to JavaScript, which guesses, and uses the time zone of the computer | `NaN` |
 | A separator of two characters in `$formatNumber` | is taken, and another fault is found later | `P3003` |
 

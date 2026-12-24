@@ -1,4 +1,4 @@
-{"reference":"jsonata 2.3.3","count":35}
+{"reference":"jsonata 2.3.3","count":34}
 {"number":1,"expression":"1 / -0","input":null,"value":"-Infinity"}
 {"number":2,"expression":"1 / -a","input":"{\"a\": 0}","value":"-Infinity"}
 {"number":3,"expression":"1 / (0 * -5)","input":null,"value":"-Infinity"}
@@ -33,4 +33,3 @@
 {"number":32,"expression":"\"\" & 12345678901234567890","input":null,"value":"\"12345678901234567000\""}
 {"number":33,"expression":"$formatBase(1e21, 36)","input":null,"value":"\"5v1j4f4ds7c000\""}
 {"number":34,"expression":"$formatBase(1663670057154798600, 6)","input":null,"value":"\"203501054521131400215400\""}
-{"number":35,"expression":"$power(7, 19)","input":null,"value":"11398895185373142","here":"11398895185373144","reason":"The power lies exactly between two doubles. The JavaScript engine computes it with a small error, and the other one is the rule of IEEE 754."}
