@@ -30,7 +30,7 @@ Any library that gives the usual collections works. Nothing is copied or convert
 
 Any other object is the error `P2001` when the expression meets it. An expression never sends a message of its own choice to an object.
 
-`STONJSON fromString:` and `NeoJSONReader fromString:` both give such values. Both make a plain `Dictionary` for an object, which does **not** keep the order of the keys. This order shows in the result of `*`, `$keys`, `$each` and in the text of `$string`. To keep it with NeoJSON:
+`STONJSON fromString:` and `NeoJSONReader fromString:` both give such values, and an expression gives the same result for both. Both make a plain `Dictionary` for an object, which does **not** keep the order of the keys. This order shows in the result of `*`, `$keys`, `$each` and in the text of `$string`. To keep it with NeoJSON:
 
 ```st
 (NeoJSONReader on: '{"b": 1, "a": 2}' readStream)

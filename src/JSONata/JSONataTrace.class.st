@@ -140,11 +140,11 @@ JSONataTrace >> source [
 JSONataTrace >> stage: aPlace value: aBlock [
 	"The block evaluates what stands at the place. Answer its value."
 
-	| stage result |
+	| stage value |
 	stage := running last stageAt: aPlace.
-	result := aBlock value.
-	stage add: result.
-	^ result
+	value := aBlock value.
+	stage add: value.
+	^ value
 ]
 
 { #category : 'accessing' }
