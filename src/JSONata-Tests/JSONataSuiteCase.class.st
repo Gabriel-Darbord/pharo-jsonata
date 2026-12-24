@@ -198,6 +198,13 @@ JSONataSuiteCase >> setSuite: aSuite group: aString file: aFileName index: anInt
 	json := aDictionary
 ]
 
+{ #category : 'accessing' }
+JSONataSuiteCase >> text [
+	"Answer all that the case says, as JSON. The name of its file is not part of it."
+
+	^ JSONataWriter write: json
+]
+
 { #category : 'running' }
 JSONataSuiteCase >> tracedProblem [
 	"I expect a result. Answer what is wrong when a trace remembers the evaluation, or nil."

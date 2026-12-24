@@ -66,21 +66,33 @@ JSONataSuite >> datasets [
 
 { #category : 'running' }
 JSONataSuite >> duplicates [
-	"Answer the names that several cases have."
+	"Answer the names of the cases that say the same as a case before them, whatever their files are called."
 
 	| seen |
 	seen := Set new.
-	^ cases collect: [ :case | case name ] thenSelect: [ :name |
-			  | isKnown |
-			  isKnown := seen includes: name.
-			  seen add: name.
-			  isKnown ]
+	^ (cases reject: [ :case |
+			   | text isNew |
+			   text := case text.
+			   isNew := (seen includes: text) not.
+			   seen add: text.
+			   isNew ]) collect: [ :case | case name ] as: Array
 ]
 
 { #category : 'accessing' }
 JSONataSuite >> files [
 
 	^ self groupDirectories flatCollect: [ :group | self filesOfGroup: group ]
+]
+
+{ #category : 'running' }
+JSONataSuite >> filesDifferentFrom: aDictionary [
+	"The dictionary has the hash that each file should have. Answer the paths of the files that changed, that miss, and that are too many."
+
+	| hashes |
+	hashes := self hashes.
+	^ (hashes keys asSet
+		   addAll: aDictionary keys;
+		   yourself) asArray sorted select: [ :path | (hashes at: path ifAbsent: [ '' ]) ~= (aDictionary at: path ifAbsent: [ '' ]) ]
 ]
 
 { #category : 'accessing' }
@@ -93,6 +105,19 @@ JSONataSuite >> filesOfGroup: aDirectory [
 JSONataSuite >> groupDirectories [
 
 	^ (self childrenOf: directory / 'groups') select: [ :each | each isDirectory ]
+]
+
+{ #category : 'accessing' }
+JSONataSuite >> hashes [
+	"Answer the SHA-256 of each of my files, by its path in my directory."
+
+	| result |
+	result := Dictionary new.
+	directory allFiles do: [ :file |
+			result
+				at: ('/' join: (file path relativeTo: directory path) segments)
+				put: (SHA256 hashMessage: (file binaryReadStreamDo: [ :stream | stream upToEnd ])) hex ].
+	^ result
 ]
 
 { #category : 'running' }
@@ -150,6 +175,17 @@ JSONataSuite >> readJSON: aFile [
 JSONataSuite >> refuse: aString [
 
 	^ JSONataSuiteError signal: aString
+]
+
+{ #category : 'accessing' }
+JSONataSuite >> storedHashes [
+	"Answer what `hashes` should answer. The file beside my directory has the format of the program `shasum`."
+
+	| result |
+	result := Dictionary new.
+	directory parent / 'test-suite.sha256' readStreamDo: [ :stream |
+		stream upToEnd linesDo: [ :line | result at: (line allButFirst: 66) put: (line first: 64) ] ].
+	^ result
 ]
 
 { #category : 'accessing' }

@@ -49,8 +49,8 @@ JSONataSuiteTest >> problemIn: aString [
 ]
 
 { #category : 'support' }
-JSONataSuiteTest >> smallSuite: aString [
-	"Answer a suite of one group with one file, that has the given text."
+JSONataSuiteTest >> smallDirectory: aString [
+	"Answer a directory in memory with one dataset and one group with one file, that has the given text."
 
 	| directory |
 	directory := FileSystem memory root.
@@ -58,7 +58,13 @@ JSONataSuiteTest >> smallSuite: aString [
 	(directory / 'groups' / 'small') ensureCreateDirectory.
 	directory / 'datasets' / 'known.json' writeStreamDo: [ :stream | stream nextPutAll: '{"a": [1, 2]}' ].
 	directory / 'groups' / 'small' / 'case000.json' writeStreamDo: [ :stream | stream nextPutAll: aString ].
-	^ JSONataSuite on: directory
+	^ directory
+]
+
+{ #category : 'support' }
+JSONataSuiteTest >> smallSuite: aString [
+
+	^ JSONataSuite on: (self smallDirectory: aString)
 ]
 
 { #category : 'tests - pinned suite' }
@@ -90,11 +96,8 @@ JSONataSuiteTest >> testCountOfKinds [
 { #category : 'tests - runner' }
 JSONataSuiteTest >> testDuplicate [
 
-	| suite |
-	suite := self smallSuite: '[{"expr": "a"}, {"expr": "b"}]'.
-	self assertEmpty: suite duplicates.
-	suite cases add: suite cases first.
-	self assert: suite duplicates asArray equals: #( 'small/case000.json#1' )
+	self assertEmpty: (self smallSuite: '[{"expr": "a"}, {"expr": "b"}]') duplicates.
+	self assert: (self smallSuite: '[{"expr": "a"}, {"expr": "b"}, {"expr": "a"}]') duplicates equals: #( 'small/case000.json#3' )
 ]
 
 { #category : 'tests - pinned suite' }
@@ -149,8 +152,38 @@ JSONataSuiteTest >> testMissingExpression [
 
 { #category : 'tests - pinned suite' }
 JSONataSuiteTest >> testNoDuplicate [
+	"The reference itself has these cases twice. A case that comes to this list was copied over another one."
 
-	self assertEmpty: self pinnedSuite duplicates
+	self
+		assert: self pinnedSuite duplicates
+		equals: #( 'default-operator/case013.json#1' 'function-max/case002.json#1' 'function-substring/case008.json#1'
+			   'hof-reduce/case004.json#1' 'transforms/case011.json#1' 'variables/case001.json#1' 'wildcards/case004.json#1'
+			   'wildcards/case005.json#1' )
+]
+
+{ #category : 'tests - pinned suite' }
+JSONataSuiteTest >> testNoFileChanged [
+	"A file that is changed, replaced by another one, lost or added is in this list."
+
+	self assertEmpty: (self pinnedSuite filesDifferentFrom: self pinnedSuite storedHashes)
+]
+
+{ #category : 'tests - runner' }
+JSONataSuiteTest >> testReplacedFile [
+
+	| directory suite hashes |
+	directory := self smallDirectory: '{"expr": "a"}'.
+	directory / 'groups' / 'small' / 'case000.json' copyTo: directory / 'groups' / 'small' / 'case002.json'.
+	directory / 'groups' / 'small' / 'case001.json' writeStreamDo: [ :stream | stream nextPutAll: '{"expr": "b"}' ].
+	suite := JSONataSuite on: directory.
+	hashes := suite hashes.
+	self assertEmpty: (suite filesDifferentFrom: hashes).
+	(directory / 'groups' / 'small' / 'case001.json') delete.
+	directory / 'groups' / 'small' / 'case000.json' copyTo: directory / 'groups' / 'small' / 'case001.json'.
+	directory / 'groups' / 'small' / 'case002.json' renameTo: 'case003.json'.
+	self
+		assert: (suite filesDifferentFrom: hashes)
+		equals: #( 'groups/small/case001.json' 'groups/small/case002.json' 'groups/small/case003.json' )
 ]
 
 { #category : 'tests - pinned suite' }
