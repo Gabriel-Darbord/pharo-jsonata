@@ -27,15 +27,47 @@ JSONataFrame class >> in: aFrame [
 ]
 
 { #category : 'instance creation' }
+JSONataFrame class >> in: aFrame evaluation: anEvaluation [
+
+	^ self
+		  in: aFrame
+		  evaluation: anEvaluation
+		  names: #(  )
+		  values: #(  )
+]
+
+{ #category : 'instance creation' }
+JSONataFrame class >> in: aFrame evaluation: anEvaluation names: anArray values: anotherArray [
+	"A function can be called by another evaluation than the one that made the frame around it."
+
+	^ self new
+		  setParent: aFrame
+		  evaluation: anEvaluation
+		  names: anArray
+		  values: anotherArray
+]
+
+{ #category : 'instance creation' }
 JSONataFrame class >> in: aFrame names: anArray values: anotherArray [
 
-	^ self new setParent: aFrame names: anArray values: anotherArray
+	^ self
+		  in: aFrame
+		  evaluation: aFrame evaluation
+		  names: anArray
+		  values: anotherArray
 ]
 
 { #category : 'instance creation' }
 JSONataFrame class >> in: aFrame tuple: aTuple [
 
 	^ self in: aFrame names: aTuple names values: aTuple values
+]
+
+{ #category : 'accessing' }
+JSONataFrame >> base [
+	"Answer the outermost frame around me."
+
+	^ parent base
 ]
 
 { #category : 'accessing' }
@@ -67,10 +99,10 @@ JSONataFrame >> lookup: aSymbol [
 ]
 
 { #category : 'initialization' }
-JSONataFrame >> setParent: aFrame names: anArray values: anotherArray [
+JSONataFrame >> setParent: aFrame evaluation: anEvaluation names: anArray values: anotherArray [
 
 	parent := aFrame.
-	evaluation := aFrame evaluation.
+	evaluation := anEvaluation.
 	names := anArray.
 	values := anotherArray
 ]

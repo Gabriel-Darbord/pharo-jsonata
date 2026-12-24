@@ -55,6 +55,15 @@ So a parent or a variable makes a step take about twice the time and half as muc
 - Filter first. A predicate before `@` or `#` makes fewer contexts.
 - A join written with `@` compares each order with each customer. For large data, group one side once, and look the other side up: `($by := customers{$string(id): $}; orders.{"order": id, "name": $lookup($by, $string(customer)).name})`.
 
+## What a block costs
+
+A [block of your program](usage.md#functions-of-your-program) gets plain collections. The arrays and the objects of the input are given as they are. Those that the expression made are copied, with all that they contain, at each call.
+
+- `$map(rows.{"v": v}, $block)` copies each object once. The time grows with the number of rows, also when the block takes the whole array as its third argument: this array is copied once for all the calls.
+- `($all := rows.{"v": v}; rows.$block(v, $all))` copies the whole array for each row. The time grows with the square of the number of rows. Give the array once, and let the block go through it, or write this function in the expression.
+
+A function of the language copies nothing, also when it comes from another expression.
+
 ## Measure it again
 
 In Pharo, with the group `Tests` loaded:

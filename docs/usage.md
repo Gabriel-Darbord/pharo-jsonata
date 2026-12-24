@@ -83,7 +83,9 @@ greeting evaluate: { 'names' -> #('Ada' 'Bob') } asDictionary. "#('Hello Ada' 'H
 ```
 
 - The block gets plain values. A missing argument is `JSONata undefined`. Arguments that are too many are dropped.
-- A function of the expression arrives as a `JSONataCallback`. It understands `value:` and works while the evaluation runs, and also after it. After it, each call has the whole of the [limits](limits.md) of the expression. `$now()` still gives the time of that evaluation.
+- A function of the expression arrives as a `JSONataCallback`. It understands `value:` and works while the evaluation runs, and also after it. After it, each call has the whole of the [limits](limits.md) of the expression, and `$now()` still gives the time of that evaluation. Several processes can call it at the same time.
+- You can give such a function to another expression, with `bind:to:` for example. It keeps its own variables, but it works for the expression that calls it: the limits and the time are those of that expression.
+- What the expression made is copied for each call of the block. `$map`, `$filter`, `$single`, `$each`, `$sift` and `$reduce` copy the whole array or object, which is their last argument, only once. Any other large value that you give to a block again and again costs a copy each time: see [Speed](speed.md#what-a-block-costs).
 - The block must give a value of the table above, or `JSONata undefined`. Anything else is the error `P2001`.
 - An error in the block is not changed: it goes to your program as it is.
 - The block must not change its arguments: they can be parts of the input.

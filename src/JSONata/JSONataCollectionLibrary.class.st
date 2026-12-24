@@ -48,6 +48,13 @@ JSONataCollectionLibrary >> arrayOf: anObject [
 ]
 
 { #category : 'private' }
+JSONataCollectionLibrary >> checkFunction: aFunction [
+	"The signature lets the function be missing. The reference then fails with an error of JavaScript."
+
+	aFunction == Undefined ifTrue: [ ^ self error: 'T0410' value: aFunction index: 2 ]
+]
+
+{ #category : 'private' }
 JSONataCollectionLibrary >> defaultOrderOf: anArray [
 
 	(anArray allSatisfy: [ :item | JSONataNumbers isNumeric: item ]) ifTrue: [ ^ [ :a :b | (JSONataNumbers compare: a with: b) = 1 ] ].
@@ -81,16 +88,18 @@ JSONataCollectionLibrary >> distinct: anObject [
 JSONataCollectionLibrary >> each: anObject with: aFunction [
 
 	<jsonata: 'each' signature: '<o-f:a>'>
-	| result |
+	| result whole |
 	result := JSONataSequence new.
 	anObject == Undefined ifTrue: [ ^ result ].
-	self keysOf: anObject for: aFunction do: [ :key :value |
+	self checkFunction: aFunction.
+	whole := self argument: 3 of: aFunction for: anObject.
+	self keysOf: anObject do: [ :key :value |
 			| answer |
 			answer := self
 				          apply: aFunction
 				          to: value
 				          with: key
-				          with: anObject.
+				          with: whole.
 			answer == Undefined ifFalse: [ result add: answer ] ].
 	^ result
 ]
@@ -99,15 +108,16 @@ JSONataCollectionLibrary >> each: anObject with: aFunction [
 JSONataCollectionLibrary >> filter: anArray with: aFunction [
 
 	<jsonata: 'filter' signature: '<af>'>
-	| result |
+	| result whole |
 	anArray == Undefined ifTrue: [ ^ Undefined ].
 	result := JSONataSequence new.
+	whole := self argument: 3 of: aFunction for: anArray.
 	anArray doWithIndex: [ :item :index |
 			(JSONataTruth of: (self
 					  apply: aFunction
 					  to: item
 					  with: index - 1
-					  with: anArray)) ifTrue: [ result add: item ] ].
+					  with: whole)) ifTrue: [ result add: item ] ].
 	^ result
 ]
 
@@ -146,10 +156,8 @@ JSONataCollectionLibrary >> keys: anObject [
 ]
 
 { #category : 'private' }
-JSONataCollectionLibrary >> keysOf: aDictionary for: aFunction do: aBlock [
-	"The signature lets the function be missing. The reference then fails with an error of JavaScript."
+JSONataCollectionLibrary >> keysOf: aDictionary do: aBlock [
 
-	aFunction == Undefined ifTrue: [ ^ self error: 'T0410' value: aFunction index: 2 ].
 	(JSONataObject keysOf: aDictionary) do: [ :key | aBlock value: key value: (aDictionary at: key) ]
 ]
 
@@ -164,16 +172,17 @@ JSONataCollectionLibrary >> lookupIn: anObject key: aString [
 JSONataCollectionLibrary >> map: anArray with: aFunction [
 
 	<jsonata: 'map' signature: '<af>'>
-	| result |
+	| result whole |
 	anArray == Undefined ifTrue: [ ^ Undefined ].
 	result := JSONataSequence new.
+	whole := self argument: 3 of: aFunction for: anArray.
 	anArray doWithIndex: [ :item :index |
 			| value |
 			value := self
 				         apply: aFunction
 				         to: item
 				         with: index - 1
-				         with: anArray.
+				         with: whole.
 			value == Undefined ifFalse: [ result add: value ] ].
 	^ result
 ]
@@ -195,7 +204,7 @@ JSONataCollectionLibrary >> merge: anArray [
 JSONataCollectionLibrary >> reduce: anArray with: aFunction from: anObject [
 
 	<jsonata: 'reduce' signature: '<afj?:j>'>
-	| result start arity |
+	| result start arity whole |
 	anArray == Undefined ifTrue: [ ^ Undefined ].
 	arity := aFunction arity.
 	arity < 2 ifTrue: [
@@ -207,12 +216,13 @@ JSONataCollectionLibrary >> reduce: anArray with: aFunction from: anObject [
 	(anObject == Undefined and: [ anArray isNotEmpty ]) ifTrue: [
 			result := anArray first.
 			start := 2 ].
+	whole := self argument: 4 of: aFunction for: anArray.
 	start to: anArray size do: [ :index |
 			result := self apply: aFunction to: ({
 					           result.
 					           (anArray at: index).
 					           (index - 1).
-					           anArray } first: (arity min: 4)) ].
+					           whole } first: (arity min: 4)) ].
 	^ result
 ]
 
@@ -238,15 +248,17 @@ JSONataCollectionLibrary >> shuffle: anArray [
 JSONataCollectionLibrary >> sift: anObject with: aFunction [
 
 	<jsonata: 'sift' signature: '<o-f?:o>'>
-	| result |
+	| result whole |
 	result := JSONataObject new.
 	anObject == Undefined ifTrue: [ ^ Undefined ].
-	self keysOf: anObject for: aFunction do: [ :key :value |
+	self checkFunction: aFunction.
+	whole := self argument: 3 of: aFunction for: anObject.
+	self keysOf: anObject do: [ :key :value |
 			(JSONataTruth of: (self
 					  apply: aFunction
 					  to: value
 					  with: key
-					  with: anObject)) ifTrue: [ result at: key put: value ] ].
+					  with: whole)) ifTrue: [ result at: key put: value ] ].
 	^ result ifEmpty: [ Undefined ]
 ]
 
@@ -254,16 +266,17 @@ JSONataCollectionLibrary >> sift: anObject with: aFunction [
 JSONataCollectionLibrary >> single: anArray with: aFunction [
 
 	<jsonata: 'single' signature: '<af?>'>
-	| result |
+	| result whole |
 	anArray == Undefined ifTrue: [ ^ Undefined ].
 	result := nil.
+	whole := aFunction == Undefined ifFalse: [ self argument: 3 of: aFunction for: anArray ].
 	anArray doWithIndex: [ :item :index |
 			(aFunction == Undefined or: [
 					 JSONataTruth of: (self
 							  apply: aFunction
 							  to: item
 							  with: index - 1
-							  with: anArray) ]) ifTrue: [
+							  with: whole) ]) ifTrue: [
 					result ifNotNil: [
 							^ (JSONataError code: 'D3138')
 								  index: index - 1;

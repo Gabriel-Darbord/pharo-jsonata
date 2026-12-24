@@ -36,6 +36,13 @@ JSONataBlockFunction >> parameterCount [
 ]
 
 { #category : 'applying' }
+JSONataBlockFunction >> prepare: anObject in: anEvaluation [
+	"What is exported already is not copied again."
+
+	^ anEvaluation export: anObject
+]
+
+{ #category : 'applying' }
 JSONataBlockFunction >> run: aCollection context: anObject in: aFrame [
 	"The block gets a copy of what the evaluation made, so nothing it does can change a value of the language."
 

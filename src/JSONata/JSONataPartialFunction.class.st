@@ -28,9 +28,16 @@ JSONataPartialFunction >> parameterCount [
 ]
 
 { #category : 'applying' }
-JSONataPartialFunction >> run: aCollection context: anObject in: aFrame [
+JSONataPartialFunction >> prepare: anObject in: anEvaluation [
 
-	| next all |
+	^ function prepare: anObject in: anEvaluation
+]
+
+{ #category : 'applying' }
+JSONataPartialFunction >> run: aCollection context: anObject in: aFrame [
+	"My function can be a partial application too, and so on: each one takes a level of the depth."
+
+	| next all result |
 	next := 0.
 	all := (1 to: function parameterCount)
 		       collect: [ :index |
@@ -40,7 +47,10 @@ JSONataPartialFunction >> run: aCollection context: anObject in: aFrame [
 							       aCollection at: next ifAbsent: [ Undefined ] ]
 					       ifFalse: [ arguments at: index ifAbsent: [ Undefined ] ] ]
 		       as: Array.
-	^ function run: (function checkCompleted: all) context: Undefined in: aFrame
+	aFrame evaluation deepen.
+	result := function run: (function checkCompleted: all) context: Undefined in: aFrame.
+	aFrame evaluation leave.
+	^ result
 ]
 
 { #category : 'initialization' }

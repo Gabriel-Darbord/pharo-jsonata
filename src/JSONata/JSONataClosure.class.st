@@ -48,10 +48,13 @@ JSONataClosure >> printOn: aStream [
 
 { #category : 'applying' }
 JSONataClosure >> run: aCollection context: anObject in: aFrame [
+	"I see the variables of the place where I was made, and I work for the evaluation that calls me."
 
-	^ node body
-		  evaluate: input
-		  in: (JSONataFrame in: frame names: node parameters values: (self fit: aCollection to: node parameters size))
+	^ node body evaluate: input in: (JSONataFrame
+			   in: frame
+			   evaluation: aFrame evaluation
+			   names: node parameters
+			   values: (self fit: aCollection to: node parameters size))
 ]
 
 { #category : 'initialization' }

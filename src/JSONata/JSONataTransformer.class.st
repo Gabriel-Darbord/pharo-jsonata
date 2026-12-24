@@ -21,15 +21,14 @@ JSONataTransformer class >> node: aNode frame: aFrame [
 
 { #category : 'private - applying' }
 JSONataTransformer >> copyOf: anObject in: aFrame [
-	"The program can replace `$clone`. What its function answers may be a part of the input, so it is copied again."
+	"The program can replace `$clone` in the expression that made me. What its function answers may be a part of the input, so it is copied again."
 
-	| evaluation clone |
-	evaluation := aFrame evaluation.
-	clone := evaluation frame lookup: #clone.
+	| clone |
+	clone := frame base lookup: #clone.
 	clone jsonataTypeSymbol == $f ifFalse: [ ^ (node error: 'T2013') signal ].
-	^ (JSONataCopier in: evaluation) visit: (clone isBuiltin
+	^ (JSONataCopier in: aFrame evaluation) visit: (clone isBuiltin
 			   ifTrue: [ anObject ]
-			   ifFalse: [ clone applyTo: { anObject } context: nil in: aFrame ])
+			   ifFalse: [ clone applyInsideTo: { anObject } context: nil in: aFrame ])
 ]
 
 { #category : 'accessing' }
@@ -45,7 +44,7 @@ JSONataTransformer >> run: aCollection context: anObject in: aFrame [
 	subject := (self fit: aCollection to: 1) first.
 	subject == Undefined ifTrue: [ ^ Undefined ].
 	copy := self copyOf: subject in: aFrame.
-	node transform: copy in: frame.
+	node transform: copy in: (JSONataFrame in: frame evaluation: aFrame evaluation).
 	^ copy
 ]
 

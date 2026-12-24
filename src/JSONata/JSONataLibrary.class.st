@@ -80,7 +80,7 @@ JSONataLibrary class >> reset [
 { #category : 'applying' }
 JSONataLibrary >> apply: aFunction to: aCollection [
 
-	^ aFunction applyTo: aCollection context: nil in: frame
+	^ aFunction applyInsideTo: aCollection context: nil in: frame
 ]
 
 { #category : 'applying' }
@@ -98,6 +98,15 @@ JSONataLibrary >> apply: aFunction to: anObject with: anotherObject with: aThird
 			  anObject.
 			  anotherObject.
 			  aThirdObject }
+]
+
+{ #category : 'applying' }
+JSONataLibrary >> argument: anInteger of: aFunction for: anObject [
+	"Answer the array or the object that each call gives to the function as this argument. A function that does not take it needs no preparation."
+
+	^ aFunction arity < anInteger
+		  ifTrue: [ anObject ]
+		  ifFalse: [ aFunction prepare: anObject in: self evaluation ]
 ]
 
 { #category : 'errors' }

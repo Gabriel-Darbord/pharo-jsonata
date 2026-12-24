@@ -20,6 +20,12 @@ JSONataBaseFrame class >> evaluation: anEvaluation bindings: aDictionary [
 ]
 
 { #category : 'accessing' }
+JSONataBaseFrame >> base [
+
+	^ self
+]
+
+{ #category : 'accessing' }
 JSONataBaseFrame >> bind: aSymbol to: anObject [
 
 	bindings at: aSymbol put: anObject

@@ -1,7 +1,9 @@
 "
 I am one evaluation of an expression. I count what the limits bound, I remember the calls that are running, so that an error can tell where it comes from, and I hold what must stay the same from the beginning to the end: the time.
 
-`frame` holds the variables that any part of the expression can see. `pendingCall` is a call in tail position that is still to be made. `isRunning` tells a function that the expression answered, and that the program calls later, from one that the program calls while I work: the first starts the counts again.
+`frame` holds the variables that any part of the expression can see. `pendingCall` is a call in tail position that is still to be made.
+
+I belong to the process that runs me. A function never keeps me to work with: it works for the evaluation that calls it, which it gets with the frame of the caller. JSONataCurrentEvaluation tells the functions that the program calls whether I run.
 "
 Class {
 	#name : 'JSONataEvaluation',
@@ -19,8 +21,7 @@ Class {
 		'pendingCall',
 		'timestamp',
 		'random',
-		'trace',
-		'isRunning'
+		'trace'
 	],
 	#pools : [
 		'JSONataConstants'
@@ -92,14 +93,19 @@ JSONataEvaluation >> checkpoint [
 ]
 
 { #category : 'limits' }
+JSONataEvaluation >> deepen [
+	"A function starts inside another one, which goes on after it."
+
+	depth := depth + 1.
+	depth > maximumDepth ifTrue: [ ^ self refuseDepth ]
+]
+
+{ #category : 'limits' }
 JSONataEvaluation >> enter [
 	"An expression starts to be evaluated."
 
 	depth := depth + 1.
-	depth > maximumDepth ifTrue: [
-			^ (JSONataError code: 'D1011')
-				  value: maximumDepth;
-				  signal ].
+	depth > maximumDepth ifTrue: [ ^ self refuseDepth ].
 	steps := steps + 1.
 	steps >= checkpoint ifTrue: [ self checkpoint ]
 ]
@@ -130,6 +136,20 @@ JSONataEvaluation >> frame [
 	^ frame
 ]
 
+{ #category : 'initialization' }
+JSONataEvaluation >> frame: aFrame [
+	"The outermost frame of another evaluation. I only read it."
+
+	frame := aFrame
+]
+
+{ #category : 'evaluating' }
+JSONataEvaluation >> goOn: aBlock [
+	"The program calls a function while I run: evaluate the block with my counts."
+
+	^ self runCounting: [ self guard: aBlock ]
+]
+
 { #category : 'calling' }
 JSONataEvaluation >> guard: aBlock [
 	"Evaluate the block. If the program leaves it with an error that it handles, what I count stays right."
@@ -153,7 +173,6 @@ JSONataEvaluation >> guard: aBlock [
 JSONataEvaluation >> initialize [
 
 	super initialize.
-	isRunning := false.
 	calls := OrderedCollection new
 ]
 
@@ -223,6 +242,14 @@ JSONataEvaluation >> random: aRandom [
 ]
 
 { #category : 'private' }
+JSONataEvaluation >> refuseDepth [
+
+	^ (JSONataError code: 'D1011')
+		  value: maximumDepth;
+		  signal
+]
+
+{ #category : 'private' }
 JSONataEvaluation >> refuseLength: anInteger [
 
 	^ (JSONataError code: 'D2015')
@@ -238,6 +265,18 @@ JSONataEvaluation >> refuseOutput [
 		  signal
 ]
 
+{ #category : 'evaluating' }
+JSONataEvaluation >> renewed [
+	"Answer an evaluation with my variables, my limits and my time, which has counted nothing. So several processes can call my functions at the same time."
+
+	^ self class new
+		  frame: frame;
+		  limits: limits;
+		  timestamp: self timestamp;
+		  random: random;
+		  yourself
+]
+
 { #category : 'calling' }
 JSONataEvaluation >> replaceCallBy: aTailCall [
 	"A call in tail position takes the place of the one that led to it."
@@ -249,12 +288,10 @@ JSONataEvaluation >> replaceCallBy: aTailCall [
 
 { #category : 'evaluating' }
 JSONataEvaluation >> run: aBlock [
-	"Evaluate the block with the whole of the limits, unless I am running already: then it goes on with my counts."
+	"Evaluate the block with the whole of the limits. What the program calls meanwhile in this process goes on with my counts."
 
-	isRunning ifTrue: [ ^ self runCounting: aBlock ].
 	self startCounting.
-	isRunning := true.
-	^ [ self runCounting: aBlock ] ensure: [ isRunning := false ]
+	^ JSONataCurrentEvaluation value: self during: [ self runCounting: aBlock ]
 ]
 
 { #category : 'private' }
@@ -279,12 +316,10 @@ JSONataEvaluation >> spend: anInteger [
 
 { #category : 'limits' }
 JSONataEvaluation >> startCounting [
-	"Nothing is used of the limits, and the time starts now. A run that failed may have left calls that never ended."
+	"Nothing is used of the limits, and the time starts now."
 
 	depth := 0.
 	steps := 0.
-	calls removeAll.
-	pendingCall := nil.
 	deadline := limits milliseconds ifNotNil: [ :milliseconds | Time millisecondClockValue + milliseconds ].
 	self planCheckpoint
 ]

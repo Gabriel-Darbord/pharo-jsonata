@@ -6,13 +6,15 @@ I am a function of the language as a Pharo program sees it: a registered block r
 twice := JSONata evaluate: 'function($x) { $x * 2 }' on: nil.
 twice value: 21	""42""
 ```
+
+`evaluation` is the one that made me. When the program calls me and no evaluation runs in its process, I work in a new evaluation with the same limits and the same time, so several processes can call me at the same time. When an expression calls me, I am the function itself, and I work for its evaluation.
 "
 Class {
 	#name : 'JSONataCallback',
 	#superclass : 'JSONataFunction',
 	#instVars : [
 		'function',
-		'frame'
+		'evaluation'
 	],
 	#category : 'JSONata-Functions',
 	#package : 'JSONata',
@@ -20,9 +22,9 @@ Class {
 }
 
 { #category : 'instance creation' }
-JSONataCallback class >> function: aFunction in: aFrame [
+JSONataCallback class >> function: aFunction in: anEvaluation [
 
-	^ self new setFunction: aFunction frame: aFrame
+	^ self new setFunction: aFunction evaluation: anEvaluation
 ]
 
 { #category : 'accessing' }
@@ -31,19 +33,24 @@ JSONataCallback >> arity [
 	^ function arity
 ]
 
-{ #category : 'testing' }
-JSONataCallback >> belongsTo: aFrame [
-	"Answer whether the evaluation that made me is the one that calls me."
+{ #category : 'converting' }
+JSONataCallback >> asCallbackIn: anEvaluation [
+	"The program gets back what it gave."
 
-	^ aFrame evaluation == frame evaluation
+	^ self
+]
+
+{ #category : 'applying' }
+JSONataCallback >> checkCompleted: aCollection [
+
+	^ function checkCompleted: aCollection
 ]
 
 { #category : 'applying' }
 JSONataCallback >> invoke: aCollection context: anObject in: aFrame [
-	"An expression got me back from the program."
+	"An expression got me from the program, and it may be another one than the one that made me."
 
-	(self belongsTo: aFrame) ifTrue: [ ^ function invoke: aCollection context: anObject in: aFrame ].
-	^ self visit: aCollection context: anObject from: aFrame evaluation
+	^ function invoke: aCollection context: anObject in: aFrame
 ]
 
 { #category : 'accessing' }
@@ -59,17 +66,24 @@ JSONataCallback >> parameterCount [
 ]
 
 { #category : 'applying' }
+JSONataCallback >> prepare: anObject in: anEvaluation [
+
+	^ function prepare: anObject in: anEvaluation
+]
+
+{ #category : 'applying' }
 JSONataCallback >> run: aCollection context: anObject in: aFrame [
 
-	(self belongsTo: aFrame) ifTrue: [ ^ function run: aCollection context: anObject in: aFrame ].
-	^ self visit: aCollection context: anObject from: aFrame evaluation
+	^ function run: aCollection context: anObject in: aFrame
 ]
 
 { #category : 'initialization' }
-JSONataCallback >> setFunction: aFunction frame: aFrame [
+JSONataCallback >> setFunction: aFunction evaluation: anEvaluation [
+	"The time of the evaluation is read now at the latest, so that all the later calls see the same."
 
 	function := aFunction.
-	frame := aFrame
+	evaluation := anEvaluation.
+	evaluation timestamp
 ]
 
 { #category : 'evaluating' }
@@ -103,24 +117,17 @@ JSONataCallback >> value: anObject value: anotherObject value: aThirdObject [
 
 { #category : 'evaluating' }
 JSONataCallback >> valueWithArguments: aCollection [
-	"While the evaluation that made me runs, its counts go on. After it, each call has the whole of its limits."
+	"While an evaluation runs in this process, its counts go on. Otherwise the call is an evaluation of its own, with the whole of the limits."
 
-	^ self valueWithArguments: aCollection context: nil
+	| own |
+	JSONataCurrentEvaluation value ifNotNil: [ :running | ^ running goOn: [ self valueWithArguments: aCollection in: running ] ].
+	own := evaluation renewed.
+	^ own run: [ self valueWithArguments: aCollection in: own ]
 ]
 
 { #category : 'private' }
-JSONataCallback >> valueWithArguments: aCollection context: anObject [
+JSONataCallback >> valueWithArguments: aCollection in: anEvaluation [
 
-	| evaluation |
-	evaluation := frame evaluation.
-	^ evaluation run: [ evaluation guard: [ evaluation export: (function applyTo: aCollection context: anObject in: frame) ] ]
-]
-
-{ #category : 'private' }
-JSONataCallback >> visit: aCollection context: anObject from: anEvaluation [
-	"Another expression calls me. Each evaluation keeps its own calls and counts, so only plain values and callbacks go from one to the other."
-
-	^ self
-		  valueWithArguments: (aCollection collect: [ :argument | anEvaluation export: argument ])
-		  context: (anEvaluation export: anObject)
+	^ anEvaluation export:
+		  (function applyInsideTo: aCollection context: nil in: (JSONataFrame in: evaluation frame evaluation: anEvaluation))
 ]

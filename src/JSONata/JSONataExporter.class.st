@@ -75,7 +75,7 @@ JSONataExporter >> visitArray: aCollection [
 { #category : 'visiting' }
 JSONataExporter >> visitFunction: aFunction [
 
-	^ JSONataCallback function: aFunction in: evaluation frame
+	^ aFunction asCallbackIn: evaluation
 ]
 
 { #category : 'visiting' }

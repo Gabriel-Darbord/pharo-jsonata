@@ -59,6 +59,57 @@ JSONataLimitsTest >> testDepth [
 ]
 
 { #category : 'tests' }
+JSONataLimitsTest >> testDepthOfFunctionsInFunctions [
+	"A function that a function of the library applies is inside it, even when each call is in tail position. The steps end the test if the depth does not."
+
+	#( '$map([1], $f)' '$filter([1], $f)' '$single([1], $f)' '$each({"a": 1}, $f)' '$sift({"a": 1}, $f)' '$sort([1, 2], $f)'
+	   '$reduce([1, 2], function($a, $b){$f($a)})' '$replace("a", /a/, $f)' '$match("a", $f)' '$map([1], $f(?))' '($f ~> $string)(1)'
+	   '$eval("$f(1)")' ) do: [ :call |
+			self
+				assert: (self codeOf: ('($f := function($n){CALL}; $f(1))' copyReplaceAll: 'CALL' with: call) on: nil limits: [ :limits |
+							 limits
+								 depth: 100;
+								 steps: 20000 ])
+				equals: 'D1011' ]
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testDepthOfFunctionsInTurn [
+	"What a function took of the depth is given back at its end."
+
+	self
+		assert: (self valueOf: '$sum($map([1..1000], ($string ~> $number)(?)))' limits: [ :limits | limits depth: 20 ])
+		equals: 500500
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testDepthOfFunctionsMadeOfFunctions [
+	"Each partial application and each composition holds the one before it."
+
+	#( '$f(?)' '$f ~> $string' '$string ~> $f' ) do: [ :made |
+			self
+				assert: (self
+						 codeOf: ('($nest := function($f, $n){$n = 0 ? $f(1) : $nest(MADE, $n - 1)}; $nest($string, 200))' copyReplaceAll: 'MADE' with: made)
+						 on: nil
+						 limits: [ :limits | limits depth: 100 ])
+				equals: 'D1011' ]
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testDepthThroughTheProgram [
+	"The block of the program calls the function that it received."
+
+	| expression |
+	expression := JSONata compile: '($f := function($n){$call($f)}; $f(1))'.
+	expression define: 'call' as: [ :function | function value: 1 ].
+	expression limits: (JSONataLimits new
+			 depth: 100;
+			 steps: 20000;
+			 yourself).
+	self assert: (self errorOf: [ expression evaluate: nil ]) code equals: 'D1011'
+]
+
+{ #category : 'tests' }
 JSONataLimitsTest >> testFunctionAfterTheEvaluation [
 	"Each call has the whole of the limits, and no more."
 
@@ -97,15 +148,17 @@ JSONataLimitsTest >> testFunctionDuringTheEvaluation [
 
 { #category : 'tests' }
 JSONataLimitsTest >> testFunctionInAnotherExpression [
+	"The function works for the expression that calls it, and takes from its limits."
 
-	| double expression |
-	double := self valueOf: 'function($n){$n * 2}' limits: [ :limits | limits steps: 100 ].
-	expression := JSONata compile: '$sum([1..200].$double($))'.
-	self assert: (expression evaluate: nil with: { ('double' -> double) } asDictionary) equals: 40200.
+	| loop expression |
+	loop := self valueOf: '($f := function($n){$n = 0 ? "end" : $f($n - 1)}; $f)' limits: [ :limits | limits steps: 100 ].
+	expression := JSONata compile: '$loop(1000)'.
+	expression bind: 'loop' to: loop.
+	self assert: (expression evaluate: nil) equals: 'end'.
 	expression limits: (JSONataLimits new
 			 steps: 100;
 			 yourself).
-	self assert: (self errorOf: [ expression evaluate: nil with: { ('double' -> double) } asDictionary ]) code equals: 'P1001'
+	self assert: (self errorOf: [ expression evaluate: nil ]) code equals: 'P1001'
 ]
 
 { #category : 'tests' }
@@ -119,6 +172,21 @@ JSONataLimitsTest >> testFunctionOfAFailedEvaluation [
 			nil ].
 	self assert: (self errorOf: [ expression evaluate: nil ]) code equals: 'D1011'.
 	self assert: (kept value: 1) equals: 2
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testFunctionOfAnotherExpressionInABlock [
+	"A block that calls a function of another expression goes on with the counts of the expression that runs."
+
+	| double expression |
+	double := self valueOf: 'function($n){$n * 2}' limits: [ :limits |  ].
+	expression := JSONata compile: '$sum([1..200].$double($))'.
+	expression define: 'double' as: [ :number | double value: number ].
+	self assert: (expression evaluate: nil) equals: 40200.
+	expression limits: (JSONataLimits new
+			 steps: 700;
+			 yourself).
+	self assert: (self errorOf: [ expression evaluate: nil ]) code equals: 'P1001'
 ]
 
 { #category : 'tests' }

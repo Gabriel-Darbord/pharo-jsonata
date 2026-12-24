@@ -1,7 +1,9 @@
 "
 I am a function as a value of the language: it can be bound to a variable, passed to another function and applied.
 
-`applyTo:context:in:` is the full call: it checks the arguments with the signature, if I have one, and makes the calls that my body leaves in tail position. `run:context:in:` does the work with arguments that need no check. `arity` tells a higher-order function how many arguments to give me.
+`applyTo:context:in:` is the full call: it checks the arguments with the signature, if I have one, and makes the calls that my body leaves in tail position. `applyInsideTo:context:in:` is the same for a function that applies me while it runs: it counts one level of the depth. `run:context:in:` does the work with arguments that need no check. `arity` tells a higher-order function how many arguments to give me.
+
+I work for the evaluation of the frame that I get, which is that of the caller. I can come from another evaluation, so I never use the one that made me.
 "
 Class {
 	#name : 'JSONataFunction',
@@ -16,6 +18,18 @@ Class {
 	#package : 'JSONata',
 	#tag : 'Functions'
 }
+
+{ #category : 'applying' }
+JSONataFunction >> applyInsideTo: aCollection context: anObject in: aFrame [
+	"Answer my value for a function that is running and that goes on afterwards, such as `$map`. This takes one level of the depth, because my calls in tail position are made inside that function."
+
+	| evaluation result |
+	evaluation := aFrame evaluation.
+	evaluation deepen.
+	result := self applyTo: aCollection context: anObject in: aFrame.
+	evaluation leave.
+	^ result
+]
 
 { #category : 'applying' }
 JSONataFunction >> applyTo: aCollection context: anObject in: aFrame [
@@ -33,6 +47,13 @@ JSONataFunction >> arity [
 	"Answer how many arguments a higher-order function gives me at most."
 
 	^ self parameterCount
+]
+
+{ #category : 'converting' }
+JSONataFunction >> asCallbackIn: anEvaluation [
+	"Answer what a Pharo program gets for me."
+
+	^ JSONataCallback function: self in: anEvaluation
 ]
 
 { #category : 'applying' }
@@ -82,6 +103,13 @@ JSONataFunction >> parameterCount [
 	"Answer how many arguments I have."
 
 	^ self subclassResponsibility
+]
+
+{ #category : 'applying' }
+JSONataFunction >> prepare: anObject in: anEvaluation [
+	"Answer an argument that many calls will give me, so that what I do to it is done once."
+
+	^ anObject
 ]
 
 { #category : 'applying' }
