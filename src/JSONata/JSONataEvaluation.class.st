@@ -145,9 +145,17 @@ JSONataEvaluation >> frame: aFrame [
 
 { #category : 'evaluating' }
 JSONataEvaluation >> goOn: aBlock [
-	"The program calls a function while I run: evaluate the block with my counts."
+	"The program calls a function while I run: evaluate the block with my counts. The handler of an exception that leaves the function is outside it, at the depth of the call."
 
-	^ self runCounting: [ self guard: aBlock ]
+	| before |
+	before := depth.
+	^ [ self runCounting: [ self guard: aBlock ] ]
+		  on: Exception
+		  do: [ :exception |
+				  | inside |
+				  inside := depth.
+				  depth := before.
+				  [ exception pass ] ensure: [ depth := inside ] ]
 ]
 
 { #category : 'calling' }
@@ -288,10 +296,16 @@ JSONataEvaluation >> replaceCallBy: aTailCall [
 
 { #category : 'evaluating' }
 JSONataEvaluation >> run: aBlock [
-	"Evaluate the block with the whole of the limits. What the program calls meanwhile in this process goes on with my counts."
+	"Evaluate the block with the whole of the limits. What the program calls meanwhile in this process goes on with my counts.
+	Pharo runs the handler of an exception before it leaves me. That handler is outside me, so what it calls does not go on with my counts. If it resumes the exception, I run again."
 
+	| around |
 	self startCounting.
-	^ JSONataCurrentEvaluation value: self during: [ self runCounting: aBlock ]
+	around := JSONataCurrentEvaluation value.
+	^ JSONataCurrentEvaluation value: self during: [
+			  [ self runCounting: aBlock ]
+				  on: Exception
+				  do: [ :exception | JSONataCurrentEvaluation value: around during: [ exception pass ] ] ]
 ]
 
 { #category : 'private' }

@@ -162,6 +162,64 @@ JSONataLimitsTest >> testFunctionInAnotherExpression [
 ]
 
 { #category : 'tests' }
+JSONataLimitsTest >> testFunctionInTheHandlerInsideAnotherEvaluation [
+	"A block evaluates an expression that fails. What its handler calls counts for the evaluation around the block."
+
+	| expression |
+	expression := JSONata compile: '$default(function($n){$n = 0 ? "end" : $n})'.
+	expression define: 'default' as: [ :function |
+			[ JSONata evaluate: '1 + "a"' on: nil ]
+				on: JSONataError
+				do: [
+						200 to: 1 by: -1 do: [ :each | function value: each ].
+						function value: 0 ] ].
+	self assert: (expression evaluate: nil) equals: 'end'.
+	expression limits: (JSONataLimits new
+			 steps: 100;
+			 yourself).
+	self assert: (self errorOf: [ expression evaluate: nil ]) code equals: 'P1001'
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testFunctionInTheHandlerOfABlock [
+	"The handler is in a block that the expression calls. It is as deep as the block, not as the call that failed, and the expression goes on."
+
+	| expression |
+	expression := JSONata compile: '($f := function($n){1 + $f($n)}; $try($f, function($n){$n * 2}) + 1)'.
+	expression define: 'try' as: [ :function :other |
+			[ function value: 1 ]
+				on: JSONataError
+				do: [ other value: 3 ] ].
+	self assert: (expression evaluate: nil) equals: 7
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testFunctionInTheHandlerOfALimit [
+	"Pharo runs a handler before it leaves the evaluation that failed. The function does not take from the limits of that evaluation."
+
+	| fallback |
+	fallback := self valueOf: 'function($n){"default " & $n}' limits: [ :limits |  ].
+	{
+		('$f($n)' -> 'P1001' -> (JSONataLimits new
+			  steps: 1000;
+			  yourself)).
+		('1 + $f($n)' -> 'D1011' -> (JSONataLimits new
+			  depth: 100;
+			  yourself)).
+		('1 + $f($n)' -> 'D1011' -> JSONataLimits new).
+		('$f($n)' -> 'D1012' -> (JSONataLimits new
+			  milliseconds: 20;
+			  yourself)) } do: [ :each |
+			| risky answer |
+			risky := JSONata compile: ('($f := function($n){CALL}; $f(1))' copyReplaceAll: 'CALL' with: each key key).
+			risky limits: each value.
+			answer := [ risky evaluate: nil ]
+				          on: JSONataError
+				          do: [ :error | error code -> (fallback value: 3) ].
+			self assert: answer equals: each key value -> 'default 3' ]
+]
+
+{ #category : 'tests' }
 JSONataLimitsTest >> testFunctionOfAFailedEvaluation [
 	"The evaluation ended at its greatest depth, and the program kept a function of it."
 
@@ -231,6 +289,28 @@ JSONataLimitsTest >> testMilliseconds [
 			        assert: (self codeOf: '($f := function($n){$f($n + 1)}; $f(1))' on: nil limits: [ :limits | limits milliseconds: 100 ])
 			        equals: 'D1012' ] timeToRun.
 	self assert: time < 5 seconds
+]
+
+{ #category : 'tests' }
+JSONataLimitsTest >> testResumedException [
+	"The program answers a question that a block asks, and the evaluation goes on with its counts."
+
+	| expression answer |
+	expression := JSONata compile: '$repeat(function($n){1 + $ask($n)})'.
+	expression define: 'repeat' as: [ :function | (1 to: 200) inject: 0 into: [ :sum :each | sum + (function value: each) ] ].
+	expression define: 'ask' as: [ :number | Warning signal: 'How many?' ].
+	answer := [
+		          [ expression evaluate: nil ]
+			          on: Warning
+			          do: [ :warning | warning resume: 10 ] ].
+	expression limits: (JSONataLimits new
+			 depth: 20;
+			 yourself).
+	self assert: answer value equals: 2200.
+	expression limits: (JSONataLimits new
+			 steps: 300;
+			 yourself).
+	self assert: (self errorOf: answer) code equals: 'P1001'
 ]
 
 { #category : 'tests' }

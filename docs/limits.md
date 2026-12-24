@@ -42,7 +42,7 @@ deep limits: JSONataLimits strict.
 - **Functions of another expression.** A function works for the expression that calls it, and uses the limits of that expression. The limits of the expression that made it do not count there.
 - **Values that hold themselves.** JSON has none, but the collections of a program can. `**` and `$string` stop at the depth.
 
-A function that an expression gives back to your program can be called after the evaluation. Each such call has the whole of the limits that the expression had: the steps start at zero, and the time starts at the call. Several processes can call the function at the same time, and each call counts for itself.
+A function that an expression gives back to your program can be called after the evaluation. Each such call has the whole of the limits that the expression had: the steps start at zero, and the time starts at the call. Several processes can call the function at the same time, and each call counts for itself. The handler of an error can call it too, for example to give a default value when another expression has reached a limit.
 
 ```smalltalk
 count := JSONata compile: '($count := function($n){ $n = 0 ? "done" : $count($n - 1) }; $count)'.
